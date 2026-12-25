@@ -193,9 +193,23 @@ export const Settings: React.FC = () => {
               <Cloud className="h-4 w-4 shrink-0" />
               <div>
                 <p className="font-semibold text-[var(--sf-text)]">{t('settings.cloudSyncTitle')}</p>
-                <p className="text-[11px]">
+                <p className="text-[11px] break-words">
                   {cloudSync.error
-                    ? `${t('settings.cloudSyncError')}: ${cloudSync.error.slice(0, 120)}`
+                    ? (() => {
+                        try {
+                          const parsed = JSON.parse(cloudSync.error) as {
+                            error?: string;
+                            operationType?: string;
+                            path?: string | null;
+                          };
+                          const details = [parsed.operationType, parsed.path]
+                            .filter(Boolean)
+                            .join(' · ');
+                          return `${t('settings.cloudSyncError')}: ${parsed.error ?? cloudSync.error}${details ? ` (${details})` : ''}`;
+                        } catch {
+                          return `${t('settings.cloudSyncError')}: ${cloudSync.error}`;
+                        }
+                      })()
                     : cloudSync.syncing
                       ? t('settings.cloudSyncing')
                       : t('settings.cloudSyncConnected')}

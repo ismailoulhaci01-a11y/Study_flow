@@ -28,7 +28,7 @@ import {
   UserSettings,
 } from '../types';
 import { DEFAULT_SETTINGS, ACHIEVEMENTS_CATALOG } from '../constants/modules';
-import { createInitialTimerState, db, generateId, initializeDatabase } from '../db/database';
+import { createInitialTimerState, db, generateId, initializeDatabase, resetDatabaseInit } from '../db/database';
 import { getTranslator } from '../locales';
 import { logActivity } from '../services/activityService';
 import {
@@ -44,6 +44,7 @@ import {
   saveProjectFileSnapshot,
 } from '../services/fileSyncService';
 import {
+  buildSignatureMap,
   CloudSyncStatus,
   ensureUserWorkspaceDocs,
   loadUserCloudSnapshot,
@@ -402,6 +403,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ]);
           }
         );
+        resetDatabaseInit();
       }
 
       try {
@@ -476,16 +478,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         await ensureUserWorkspaceDocs(user);
         const cloud = await loadUserCloudSnapshot(uid);
 
+        const cloudSigs = buildSignatureMap(cloud.snapshot);
+        if (!cloud.hasSettingsDoc) {
+          cloudSigs.settings = '';
+        }
+
         if (cloud.hasCloudData) {
+          // Cloud is the source of truth: hydrate locally and diff only missing docs (zero redundant writes)
           await hydrateIndexedDb(cloud.snapshot);
           const hydratedLocal = await buildBackupSnapshot();
-          cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(uid, hydratedLocal, null);
+          cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(uid, hydratedLocal, cloudSigs);
         } else {
           // Empty cloud workspace: safely migrate any existing local data once
+          let migratedFromFile = false;
           if (canUseLocalFileForMigration) {
             const remote = await fetchProjectFileSnapshot();
             if (remote.available && remote.exists && remote.data) {
               await hydrateIndexedDb(remote.data);
+              migratedFromFile = true;
               if (active) {
                 setProjectStorage({
                   available: true,
@@ -496,8 +506,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
             }
           }
+
+          // Preserve existing cloud modules' immutable createdAt timestamps (and settings if not migrated)
+          if (cloud.snapshot.modules.length > 0) {
+            const cloudModById = new Map(cloud.snapshot.modules.map((m) => [m.id, m]));
+            const localMods = await db.modules.toArray();
+            const mergedMods = localMods.map((localMod) => {
+              const cloudMod = cloudModById.get(localMod.id);
+              return cloudMod
+                ? {
+                    ...localMod,
+                    createdAt: cloudMod.createdAt,
+                  }
+                : localMod;
+            });
+            await db.modules.bulkPut(mergedMods);
+          }
+
+          if (!migratedFromFile && cloud.hasSettingsDoc) {
+            await db.settings.put({
+              ...DEFAULT_SETTINGS,
+              ...cloud.snapshot.settings,
+              id: 'default',
+            });
+          }
+
           const initialLocal = await buildBackupSnapshot();
-          cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(uid, initialLocal, null);
+          cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(
+            uid,
+            initialLocal,
+            cloud.hasAnyDocs ? cloudSigs : null
+          );
         }
 
         cloudReadyRef.current = true;

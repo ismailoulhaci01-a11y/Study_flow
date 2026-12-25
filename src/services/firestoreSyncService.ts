@@ -55,22 +55,48 @@ type SyncCollectionKey =
 const COLLECTION_LIMIT = 500;
 const MAX_BATCH_OPS = 400;
 
-function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined) {
-      out[k] = v;
+function stripUndefinedDeep(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map((v) => (v === undefined ? null : stripUndefinedDeep(v)));
+  }
+  if (value !== null && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (v !== undefined) {
+          out[k] = stripUndefinedDeep(v);
+        }
+      }
+      return out;
     }
   }
-  return out;
+  return value;
+}
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+  return stripUndefinedDeep(obj) as Record<string, unknown>;
+}
+
+function canonicalizeValue(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalizeValue);
+  }
+  if (value !== null && typeof value === 'object') {
+    const proto = Object.getPrototypeOf(value);
+    if (proto === Object.prototype || proto === null) {
+      const sorted: Record<string, unknown> = {};
+      for (const k of Object.keys(value as Record<string, unknown>).sort()) {
+        sorted[k] = canonicalizeValue((value as Record<string, unknown>)[k]);
+      }
+      return sorted;
+    }
+  }
+  return value;
 }
 
 function stableStringify(obj: Record<string, unknown>): string {
-  const sorted: Record<string, unknown> = {};
-  for (const k of Object.keys(obj).sort()) {
-    sorted[k] = obj[k];
-  }
-  return JSON.stringify(sorted);
+  return JSON.stringify(canonicalizeValue(obj));
 }
 
 function stripServerMeta<T>(raw: Record<string, unknown>): T {
@@ -187,6 +213,7 @@ async function fetchOwnedCollection<T>(uid: string, name: SyncCollectionKey): Pr
 export async function loadUserCloudSnapshot(uid: string): Promise<{
   hasCloudData: boolean;
   hasAnyDocs: boolean;
+  hasSettingsDoc: boolean;
   snapshot: BackupSnapshot;
 }> {
   const [modules, sessions, chapters, exams, studyLogs, activityLogs, achievements] =
@@ -230,6 +257,7 @@ export async function loadUserCloudSnapshot(uid: string): Promise<{
   return {
     hasCloudData,
     hasAnyDocs,
+    hasSettingsDoc,
     snapshot: {
       schemaVersion: SCHEMA_VERSION,
       app: 'StudyFlow',
@@ -269,7 +297,19 @@ function sanitizeRecordForFirestore(
     }
   }
   if (collectionName === 'sessions') {
-    if (!Array.isArray(base.chapters)) base.chapters = [];
+    if (!Array.isArray(base.chapters)) {
+      base.chapters = [];
+    } else {
+      base.chapters = [
+        ...new Set(
+          base.chapters
+            .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+            .map((n) => Math.max(1, Math.min(40, Math.round(n))))
+        ),
+      ]
+        .sort((a, b) => a - b)
+        .slice(0, 40);
+    }
     if (typeof base.notes !== 'string') base.notes = '';
     if (typeof base.plannedDurationMinutes === 'number') {
       base.plannedDurationMinutes = Math.max(0, Math.min(720, Math.round(base.plannedDurationMinutes)));
@@ -278,13 +318,34 @@ function sanitizeRecordForFirestore(
       base.actualDurationMinutes = Math.max(0, Math.min(1440, base.actualDurationMinutes));
     }
   }
+  if (collectionName === 'chapters') {
+    if (typeof base.chapterNumber === 'number') {
+      base.chapterNumber = Math.max(1, Math.min(40, Math.round(base.chapterNumber)));
+    }
+    if (typeof base.actualDurationMinutes === 'number') {
+      base.actualDurationMinutes = Math.max(0, Math.min(100000, base.actualDurationMinutes));
+    }
+  }
+  if (collectionName === 'studyLogs') {
+    if (typeof base.durationSeconds === 'number') {
+      base.durationSeconds = Math.max(0, Math.min(86400, base.durationSeconds));
+    }
+    if (typeof base.chapterNumber === 'number') {
+      base.chapterNumber = Math.max(1, Math.min(40, Math.round(base.chapterNumber)));
+    }
+  }
   if (collectionName === 'activityLogs') {
+    if (typeof base.action === 'string') base.action = base.action.slice(0, 64);
     if (typeof base.description === 'string') base.description = base.description.slice(0, 1000);
     if (typeof base.reason === 'string') base.reason = base.reason.slice(0, 500);
     // Activity logs are immutable (allow update: if false)
   }
-  if (collectionName === 'exams' && typeof base.location === 'string') {
-    base.location = base.location.slice(0, 200);
+  if (collectionName === 'achievements' && typeof base.xpReward === 'number') {
+    base.xpReward = Math.max(0, Math.min(5000, Math.round(base.xpReward)));
+  }
+  if (collectionName === 'exams') {
+    if (typeof base.location === 'string') base.location = base.location.slice(0, 200);
+    if (typeof base.time === 'string') base.time = base.time.slice(0, 16);
   }
   return base;
 }
@@ -365,6 +426,33 @@ export async function syncSnapshotDiffToFirestore(
         Math.min(480, Math.round(settingsData.defaultSessionMinutes))
       );
     }
+    if (typeof settingsData.pomodoroFocusMinutes === 'number') {
+      settingsData.pomodoroFocusMinutes = Math.max(
+        5,
+        Math.min(180, Math.round(settingsData.pomodoroFocusMinutes))
+      );
+    }
+    if (typeof settingsData.pomodoroShortBreakMinutes === 'number') {
+      settingsData.pomodoroShortBreakMinutes = Math.max(
+        1,
+        Math.min(60, Math.round(settingsData.pomodoroShortBreakMinutes))
+      );
+    }
+    if (typeof settingsData.pomodoroLongBreakMinutes === 'number') {
+      settingsData.pomodoroLongBreakMinutes = Math.max(
+        5,
+        Math.min(90, Math.round(settingsData.pomodoroLongBreakMinutes))
+      );
+    }
+    if (typeof settingsData.maxAutoBackups === 'number') {
+      settingsData.maxAutoBackups = Math.max(
+        1,
+        Math.min(100, Math.round(settingsData.maxAutoBackups))
+      );
+    }
+    if (typeof settingsData.lastBackupError === 'string') {
+      settingsData.lastBackupError = settingsData.lastBackupError.slice(0, 500);
+    }
     ops.push({
       kind: 'set',
       path: `users/${uid}/settings/default`,
@@ -388,7 +476,12 @@ export async function syncSnapshotDiffToFirestore(
     try {
       await batch.commit();
     } catch (error) {
-      handleFirestoreError(error, OperationType.WRITE, chunk[0]?.path ?? `users/${uid}`);
+      const summary = chunk
+        .slice(0, 8)
+        .map((c) => `${c.kind}:${c.path}`)
+        .join(', ');
+      const pathHint = chunk.length > 8 ? `${summary} (+${chunk.length - 8} more)` : summary;
+      handleFirestoreError(error, OperationType.WRITE, pathHint || `users/${uid}`);
     }
   }
 

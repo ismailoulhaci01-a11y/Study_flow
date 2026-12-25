@@ -71,6 +71,10 @@ export function createInitialTimerState(settings: UserSettings): PersistedTimerS
 
 let initPromise: Promise<void> | null = null;
 
+export function resetDatabaseInit(): void {
+  initPromise = null;
+}
+
 /**
  * Initializes the IndexedDB database safely.
  * Starts with an EMPTY schedule (no fabricated sessions, exams, or study logs).
