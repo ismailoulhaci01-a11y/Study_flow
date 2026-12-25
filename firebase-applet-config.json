@@ -1,12 +1,12 @@
 {
-  "projectId": "buoyant-tome-1tpdm",
-  "appId": "1:313099982242:web:8745362087c5419d39cefb",
-  "apiKey": "AIzaSyBEPN04FOpo_g7WSj6E811t5JesttoyAaU",
-  "authDomain": "buoyant-tome-1tpdm.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-studyflow-97e91466-d043-4b83-9bb1-3e3c05538966",
-  "storageBucket": "buoyant-tome-1tpdm.firebasestorage.app",
-  "messagingSenderId": "313099982242",
+  "projectId": "studyflow-prod-7b849",
+  "appId": "1:406864934534:web:ddfaf10b0c00239a708307",
+  "apiKey": "AIzaSyCzxqLr4dZwmZ9viDPJX8RWDggQstRAazI",
+  "authDomain": "studyflow-prod-7b849.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "studyflow-prod-7b849.firebasestorage.app",
+  "messagingSenderId": "406864934534",
   "measurementId": "",
-  "oAuthClientId": "313099982242-j53cg43js0bmq5ra11251igs8hl10dbg.apps.googleusercontent.com",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
