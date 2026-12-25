@@ -1,0 +1,6 @@
+{
+  "name": "StudyFlow",
+  "description": "Personal academic productivity and study management platform with smart scheduling, progress analytics, focus timer, achievements, and local-first IndexedDB storage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

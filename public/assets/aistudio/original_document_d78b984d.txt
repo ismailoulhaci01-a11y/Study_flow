@@ -1,0 +1,948 @@
+
+
+# **StudyFlow — Project Specification**
+
+# **StudyFlow**
+
+STUDY PLANNING & PROGRESS TRACKER
+
+# **Your plan. Your progress. Your success.**
+
+A personal academic productivity platform designed to track progress, manage study sessions and adapt to changes.
+
+Modern SaaS
+
+Bilingual
+
+Smart Scheduling
+
+
+## **1. تعريف المشروع (Project Overview)**
+
+**اسم المشروع:** StudyFlow
+
+**نوع المشروع:** Personal Academic Management System.
+
+**الهدف الأساسي:**
+
+إنشاء موقع شخصي لإدارة خطة التحضير للامتحانات، مع التركيز على مراقبة التقدم الفعلي، وتحفيز المستخدم، وتسهيل إدارة الجدول عندما تحدث تغييرات أو تأخيرات.
+
+الموقع ليس مجرد Calendar أو To-do List، بل نظام يجمع بين:
+
+- Study Planning.
+- Progress Tracking.
+- Smart Rescheduling.
+- Study Time Tracking.
+- Analytics.
+- Gamification.
+- Data Management.
+
+### **1.1 فلسفة المشروع**
+
+الخطة الأصلية هي المرجع الأساسي، لكن النظام يجب أن يكون مرناً.
+
+الموقع لا يفرض على المستخدم الالتزام الأعمى بالجدول، بل يساعده على معرفة وضعه الحقيقي واتخاذ قرارات مناسبة عند الإنجاز المبكر أو التأخر.
+
+### **1.2 المبادئ الأساسية**
+
+1. سهولة الاستخدام.
+2. عدم تعقيد عملية تسجيل الإنجاز.
+3. الحفاظ على الخطة الأصلية.
+4. عدم تحريك حصص المراجعة تلقائياً.
+5. استغلال الحصص المرنة.
+6. إظهار التقدم الحقيقي وليس مجرد عدد الحصص المنجزة.
+7. عدم فقدان البيانات.
+
+## **2. المواد الدراسية (Academic Modules)**
+
+يحتوي النظام على ست مواد أساسية.
+
+| Full Name                  | Code |
+| -------------------------- | ---- |
+| Operating Systems 2        | SE   |
+| Linear Programming         | PL   |
+| Probability and Statistics | PRB  |
+| Human-Machine Interface    | IHM  |
+| Software Engineering       | GL   |
+| Compilation                | CMP  |
+
+هذه المواد يجب أن تكون معرفة في النظام، ويمكن اختيارها عند إنشاء الحصص.
+
+**ملاحظة:** أسماء المواد واختصاراتها ثابتة في اللغتين، ولا تتم ترجمتها عند تغيير لغة الموقع.
+
+## **3. أنواع الحصص (Session Types)**
+
+لدينا ثلاثة أنواع أساسية.
+
+### **3.1 Chapter Session**
+
+حصة مخصصة لدراسة فصل أو مجموعة فصول.
+
+مثال:
+
+- Chapter 1 - SE
+- Chapter 2 - SE
+- Chapters 1, 2 - PL
+
+الحصة تشمل:
+
+- دراسة المحتوى.
+- فهم المفاهيم.
+- حل التمارين عند الحاجة حسب طبيعة المادة.
+- تسجيل الإنجاز.
+
+### **3.2 Review Session**
+
+حصة مخصصة لمراجعة المادة قبل الامتحان.
+
+مثال:
+
+- Review - SE
+- Review - PL
+
+هذه الحصص لها خاصية مهمة جداً:
+
+**تبقى في موعدها الأصلي ولا تتحرك نتيجة التقديم التلقائي للحصص الأخرى.**
+
+### **3.3 Flex Session**
+
+الاسم المقترح للحصة المرنة، وهي ما أطلقنا عليه ورقة الجوكر.
+
+تُستخدم في الحالات التالية:
+
+- إكمال فصل لم تنتهِ منه.
+- تعويض التأخر.
+- حل التمارين.
+- تقوية مادة معينة.
+- معالجة النقائص.
+
+المادة المرتبطة بها اختيارية من ناحية التوزيع؛ إذ يمكن تحويلها إلى مادة أخرى عند الحاجة.
+
+### **3.4 بيانات الحصة**
+
+كل Session يجب أن تتضمن:
+
+| Field      | Description       |
+| ---------- | ----------------- |
+| ID         | معرف فريد         |
+| Module     | المادة            |
+| Type       | نوع الحصة         |
+| Chapters   | الفصول المرتبطة   |
+| Date       | التاريخ           |
+| Period     | Morning / Evening |
+| Status     | حالة الحصة        |
+| Notes      | ملاحظات اختيارية  |
+| Created At | تاريخ الإنشاء     |
+| Updated At | تاريخ التعديل     |
+
+## **4. القاعدة الأساسية لمحرك الجدولة (Smart Scheduling Rules)**
+
+هذا أهم جزء منطقي في المشروع.
+
+### **4.1 التقديم التلقائي**
+
+إذا أنهى المستخدم فصلاً مبكراً وأصبحت هناك حصة فارغة نتيجة ذلك، يتم تقديم الحصص الدراسية التالية بمقدار حصة واحدة.
+
+مثال:
+
+| الحصة | قبل التقديم  | بعد التقديم  |
+| ----- | ------------ | ------------ |
+| 1     | SE Chapter 1 | SE Chapter 1 |
+| 2     | SE Chapter 2 | SE Chapter 2 |
+| 3     | PL Chapter 1 | PL Chapter 1 |
+| 4     | PL Chapter 2 | PL Chapter 2 |
+
+إذا أنجز المستخدم الحصة الأولى مبكراً، تصبح هناك إمكانية لتقديم الحصة التالية إلى الفراغ الناتج.
+
+**الاستثناء:** حصص Review لا تتحرك.
+
+### **4.2 الحفاظ على الخطة الأصلية**
+
+يجب الفصل بين:
+
+- Original Schedule: الجدول الذي أدخله المستخدم أول مرة.
+- Active Schedule: الجدول الحالي بعد التغييرات.
+
+لا يتم تعديل Original Schedule عند إعادة الجدولة.
+
+### **4.3 الحصص المرنة**
+
+يمكن للمحرك اقتراح استغلال Flex Sessions عند وجود تأخر.
+
+لكن لا ينبغي افتراض أن كل تأخر يجب أن يعالج بالطريقة نفسها؛ يجب مراعاة نوع المادة وحجم الفصل والوقت المتبقي للامتحان.
+
+### **4.4 وضعي التشغيل**
+
+**Automatic Mode:** تنفيذ قواعد التقديم تلقائياً.
+
+**Manual Mode:** عرض التغييرات المقترحة وانتظار موافقة المستخدم.
+
+### **4.5 معاينة التغييرات**
+
+قبل تطبيق أي مجموعة تعديلات، تعرض واجهة توضح:
+
+- الحصة القديمة.
+- الحصة الجديدة.
+- سبب التغيير.
+- الحصص التي لم تتغير.
+- تأثير التعديل على بقية الجدول.
+
+## **5. تصميم الموقع (UI/UX Design)**
+
+### **5.1 الهوية البصرية**
+
+- أسلوب Modern SaaS Dashboard.
+- تصميم احترافي ونظيف.
+- Dark Mode وLight Mode.
+- ألوان أساسية: Navy، Blue، Violet.
+- استخدام بطاقات ذات حواف ناعمة.
+- ظلال خفيفة وحدود واضحة.
+- حركات انتقالية بسيطة.
+- واجهة Responsive.
+
+### **5.2 الخطوط**
+
+- الإنجليزية: Inter.
+- العربية: خط عربي واضح وحديث، مثل Cairo أو Tajawal.
+
+### **5.3 الأيقونات**
+
+Lucide Icons.
+
+### **5.4 نظام الألوان**
+
+اقتراح أولي:
+
+| العنصر           | اللون     |
+| ---------------- | --------- |
+| Primary          | Blue      |
+| Secondary        | Violet    |
+| Success          | Green     |
+| Warning          | Amber     |
+| Danger           | Red       |
+| Background Dark  | Deep Navy |
+| Background Light | Soft Gray |
+
+يجب أن تكون ألوان المواد ثابتة عبر جميع الأقسام، حتى يسهل التعرف على كل مادة بصرياً.
+
+### **5.5 دعم اللغات**
+
+- English.
+- العربية.
+- تبديل اللغة دون فقدان البيانات.
+- دعم RTL عند استخدام العربية.
+- ترجمة أسماء الأقسام والأزرار والتنبيهات.
+- الاحتفاظ بأسماء المواد واختصاراتها كما هي.
+
+### **5.6 التنقل**
+
+Sidebar رئيسي يحتوي على:
+
+1. Dashboard
+2. Study Plan
+3. Progress Analytics
+4. Smart Schedule
+5. Study Timer
+6. Achievements
+7. Activity History
+8. Settings
+
+## **6. Dashboard — الصفحة الرئيسية**
+
+
+
+الصفحة الرئيسية التي تظهر عند فتح الموقع.
+
+### **6.1 Header**
+
+يحتوي على:
+
+- اسم الصفحة الحالية.
+- التاريخ الحالي.
+- زر تبديل اللغة.
+- زر تبديل الثيم.
+- زر الإعدادات.
+- إشعارات النظام.
+
+### **6.2 Overview Cards**
+
+بطاقات تعرض:
+
+| البطاقة            | المعلومات         |
+| ------------------ | ----------------- |
+| Overall Progress   | نسبة إنجاز الخطة  |
+| Completed Sessions | الحصص المكتملة    |
+| Remaining Chapters | الفصول المتبقية   |
+| Study Time         | مجموع وقت الدراسة |
+
+### **6.3 Upcoming Exams**
+
+عرض الامتحانات القادمة مع:
+
+- اسم المادة.
+- تاريخ الامتحان.
+- الأيام المتبقية.
+- حالة الاستعداد للمادة.
+
+### **6.4 Today's Focus**
+
+بطاقة تعرض:
+
+- الحصة الحالية أو القادمة.
+- المادة.
+- نوع الحصة.
+- الفصول المطلوبة.
+- حالة الإنجاز.
+
+مع إمكانية الانتقال مباشرة إلى الحصة.
+
+### **6.5 Weekly Activity**
+
+رسم بياني يعرض نشاط الدراسة خلال الأسبوع، مثل عدد ساعات الدراسة يومياً.
+
+### **6.6 Recent Activity**
+
+آخر الأحداث التي حدثت في الموقع، مثل إكمال فصل أو تعديل حصة.
+
+## **7. Study Plan — إدارة الجدول**
+
+
+### **7.1 طرق العرض**
+
+- Weekly View: عرض أسبوعي.
+- Full Plan View: عرض كامل لجميع أيام الخطة.
+
+### **7.2 بنية الجدول**
+
+- الأعمدة: الأيام والتواريخ.
+- الصفوف: Morning وEvening.
+- كل خانة تحتوي على Session Card.
+
+### **7.3 تصميم بطاقات الحصص**
+
+كل بطاقة تعرض:
+
+- اختصار المادة.
+- نوع الحصة.
+- رقم الفصل أو الفصول.
+- حالة الحصة.
+- علامة مرئية عند تعديل موعدها عن الخطة الأصلية.
+
+### **7.4 ألوان الحصص**
+
+اقتراح:
+
+- Chapter: أزرق.
+- Review: بنفسجي.
+- Flex: برتقالي.
+
+وتظهر حالة الإنجاز باستخدام مؤشرات إضافية، حتى لا تختلط ألوان المواد بألوان الحالات.
+
+### **7.5 إضافة حصة**
+
+عند الضغط على خانة فارغة تظهر نافذة Add Session.
+
+الحقول:
+
+- Module.
+- Session Type.
+- Chapter Numbers عند اختيار Chapter.
+- Date.
+- Period.
+- Notes.
+
+تتغير الحقول حسب نوع الحصة.
+
+### **7.6 إدارة الحصة**
+
+عند الضغط على حصة موجودة تظهر قائمة:
+
+| Action         | الوظيفة           |
+| -------------- | ----------------- |
+| Edit           | تعديل الحصة       |
+| Delete         | حذف الحصة         |
+| Mark Completed | تسجيل الإنجاز     |
+| Mark as Missed | تسجيل عدم الإنجاز |
+| Postpone       | تأجيل الحصة       |
+| View Details   | عرض التفاصيل      |
+
+### **7.7 حالة الحصة**
+
+أقترح الحالات التالية:
+
+- Planned: لم يحن وقتها أو لم تبدأ.
+- In Progress: قيد التنفيذ.
+- Completed: مكتملة.
+- Missed: لم تُنجز في موعدها.
+- Postponed: تم تأجيلها.
+
+لا ينبغي اعتبار الحصة Missed تلقائياً لمجرد مرور وقتها؛ يمكن أن تكون هناك ظروف تستدعي التأجيل.
+
+### **7.8 تفاصيل الإنجاز**
+
+عند تسجيل حصة مكتملة، يمكن تسجيل:
+
+- تاريخ الإنجاز الفعلي.
+- الوقت المستغرق.
+- ملاحظات.
+- الفصول المكتملة.
+
+يجب ألا يُسجّل الفصل مكتملًا لمجرد انتهاء المؤقت؛ بل بناءً على تأكيد المستخدم.
+
+## **8. Progress Analytics — نظام تحليل التقدم**
+
+
+
+### **8.1 Overall Progress**
+
+نسبة التقدم الإجمالية للخطة.
+
+### **8.2 Module Progress**
+
+لكل مادة بطاقة خاصة تعرض:
+
+- عدد الفصول الإجمالي.
+- الفصول المكتملة.
+- الفصول المتبقية.
+- نسبة الإنجاز.
+- الوقت المستغرق.
+
+### **8.3 Chapter Progress**
+
+متابعة كل فصل على حدة.
+
+### **8.4 Planned vs Actual**
+
+مقارنة الخطة الأصلية بالإنجاز الفعلي.
+
+مثلاً:
+
+- كان من المفترض إنهاء 5 فصول.
+- تم إنهاء 4 فقط.
+- الفرق: فصل واحد.
+
+### **8.5 Progress Charts**
+
+رسوم بيانية:
+
+- تقدم كل مادة.
+- الوقت المستغرق في كل مادة.
+- عدد الحصص المنجزة يومياً.
+- التقدم خلال الفترة الزمنية.
+
+### **8.6 Delay Detection**
+
+اكتشاف وجود تأخر عن الخطة.
+
+يجب التمييز بين:
+
+- تأخر في الحصص.
+- تأخر في إكمال الفصول.
+- تأخر في مراجعة مادة.
+
+## **9. Smart Schedule Engine — محرك الجدولة الذكي**
+
+
+
+هذا القسم مسؤول عن تحويل قواعدك إلى نظام يعمل فعلياً.
+
+### **9.1 Early Completion**
+
+عندما يتم إنجاز حصة مبكراً:
+
+1. تحديد الحصة التي أصبحت فارغة.
+2. البحث عن الحصة الدراسية التالية المناسبة.
+3. تقديمها إلى المكان المتاح.
+4. تثبيت حصص Review.
+5. تحديث Active Schedule.
+6. تسجيل العملية في Activity History.
+
+### **9.2 Delay Management**
+
+عند تسجيل تأخر:
+
+1. اكتشاف الحصص غير المكتملة.
+2. تحديد المواد المتأثرة.
+3. فحص حصص Flex المتاحة.
+4. اقتراح إعادة توزيع.
+5. إظهار تأثير الاقتراح.
+6. انتظار الموافقة في Manual Mode.
+
+### **9.3 Flex Session Management**
+
+الحصة المرنة يمكن أن تتحول إلى:
+
+- Chapter Completion.
+- Exercises.
+- Revision.
+- Catch-up Session.
+
+ويجب الاحتفاظ بنوعها الأصلي في سجل التعديلات عند تحويلها، حتى نعرف أنها كانت حصة مرنة.
+
+### **9.4 Smart Suggestions**
+
+اقتراحات تظهر للمستخدم، مثل:
+
+- لديك حصة فارغة يمكن استغلالها.
+- هناك فصل لم يكتمل.
+- إحدى المواد متأخرة عن خطتها.
+- لديك وقت متاح قبل الامتحان.
+- انتهيت من مادة ويمكنك تعزيز مادة أخرى.
+
+### **9.5 Original vs Active Schedule**
+
+يجب أن تكون هناك مقارنة بين الجدولين.
+
+**مثال توضيحي**
+
+**Original**
+
+Monday
+
+**SE - Chapter 2**
+
+**Active**
+
+Monday
+
+**PL - Chapter 1**
+
+Schedule Updated
+
+مثال فقط لتوضيح اختلاف الخطة الأصلية عن النشطة.
+
+## **10. Study Timer — مؤقت الدراسة**
+
+
+### **10.1 وظائف المؤقت**
+
+- Start.
+- Pause.
+- Resume.
+- Stop.
+- Reset.
+
+### **10.2 ربط المؤقت بالحصة**
+
+يمكن للمستخدم اختيار:
+
+- المادة.
+- الفصل.
+- الحصة الحالية.
+
+عند إيقاف المؤقت، تُحفظ جلسة الدراسة في Study Logs.
+
+### **10.3 بيانات الجلسة**
+
+- Session ID.
+- Module.
+- Chapter.
+- Start Time.
+- End Time.
+- Duration.
+
+### **10.4 Pomodoro**
+
+إضافة اختيارية:
+
+- 50 دقيقة دراسة.
+- 10 دقائق راحة.
+
+مع إمكانية تغيير المدة أو تعطيل Pomodoro.
+
+## **11. Achievement System — نظام الإنجازات**
+
+
+### **11.1 الإنجازات**
+
+أمثلة:
+
+| Achievement     | شرط الحصول               |
+| --------------- | ------------------------ |
+| First Step      | إكمال أول فصل            |
+| Getting Started | إكمال 3 فصول             |
+| Module Master   | إكمال مادة               |
+| Perfect Day     | إكمال جميع حصص يوم       |
+| Consistency     | الدراسة عدة أيام متتالية |
+| Exam Ready      | إكمال مراجعة مادة        |
+
+### **11.2 XP System**
+
+يمكن منح نقاط XP مقابل:
+
+- إكمال الفصول.
+- إكمال الحصص.
+- تحقيق أهداف الدراسة.
+
+### **11.3 Levels**
+
+نظام مستويات يعتمد على مجموع XP.
+
+### **11.4 Streak**
+
+سلسلة أيام الدراسة المتتالية.
+
+يجب ألا يؤدي تفويت يوم واحد إلى إحباط المستخدم؛ الهدف التحفيز وليس العقاب.
+
+## **12. Activity History — سجل النشاط**
+
+
+تسجيل جميع الأحداث المهمة.
+
+### **أنواع الأحداث**
+
+- Session Created.
+- Session Updated.
+- Session Deleted.
+- Session Completed.
+- Session Postponed.
+- Schedule Shifted.
+- Flex Session Assigned.
+- Timer Session Recorded.
+- Achievement Unlocked.
+
+### **بيانات كل حدث**
+
+- نوع الحدث.
+- التاريخ والوقت.
+- المادة المرتبطة.
+- وصف العملية.
+- القيمة القديمة والجديدة عند التعديل.
+- سبب التعديل إن وجد.
+
+يمكن إضافة فلاتر حسب المادة ونوع النشاط والتاريخ.
+
+## **13. Settings — الإعدادات**
+
+
+### **13.1 Language**
+
+- English.
+- العربية.
+
+### **13.2 Appearance**
+
+- Dark.
+- Light.
+
+### **13.3 Schedule Settings**
+
+- Automatic / Manual.
+- إعدادات التقديم التلقائي.
+- تفضيلات التنبيهات.
+
+### **13.4 Timer Settings**
+
+- مدة Pomodoro.
+- مدة الاستراحة.
+- تفعيل أو تعطيل التنبيه.
+
+### **13.5 Data Management**
+
+- Export.
+- Import.
+- Backup.
+- Restore.
+- Reset.
+
+### **13.6 Reset**
+
+إعادة ضبط البيانات يجب أن تتطلب تأكيداً واضحاً، مع تحذير قبل حذف أي بيانات.
+
+## **14. قاعدة البيانات (Database Architecture)**
+
+هذه هي البنية المقترحة لتخزين البيانات. يجب أن تكون منظمة وقابلة للتوسع، حتى لا نضطر إلى إعادة بناء النظام عند إضافة خصائص جديدة.
+
+### **14.1 Modules**
+
+تخزين المواد.
+
+| Field         | Type   |
+| ------------- | ------ |
+| id            | String |
+| name          | String |
+| code          | String |
+| totalChapters | Number |
+| examDate      | Date   |
+| examTime      | Time   |
+
+### **14.2 Sessions**
+
+تخزين حصص الجدول.
+
+| Field        | Type   |
+| ------------ | ------ |
+| id           | String |
+| moduleId     | String |
+| type         | Enum   |
+| chapters     | Array  |
+| originalDate | Date   |
+| activeDate   | Date   |
+| period       | Enum   |
+| status       | Enum   |
+| notes        | String |
+
+### **14.3 Chapters**
+
+تخزين حالة الفصول.
+
+| Field          | Type   |
+| -------------- | ------ |
+| id             | String |
+| moduleId       | String |
+| chapterNumber  | Number |
+| status         | Enum   |
+| completedAt    | Date   |
+| actualDuration | Number |
+
+### **14.4 Study Logs**
+
+تخزين جلسات الدراسة الفعلية.
+
+| Field     | Type     |
+| --------- | -------- |
+| id        | String   |
+| sessionId | String   |
+| moduleId  | String   |
+| chapterId | String   |
+| startTime | DateTime |
+| endTime   | DateTime |
+| duration  | Number   |
+
+### **14.5 Activity Logs**
+
+تخزين تاريخ التغييرات.
+
+| Field       | Type     |
+| ----------- | -------- |
+| id          | String   |
+| action      | String   |
+| description | String   |
+| oldValue    | JSON     |
+| newValue    | JSON     |
+| reason      | String   |
+| timestamp   | DateTime |
+
+### **14.6 Achievements**
+
+| Field       | Type   |
+| ----------- | ------ |
+| id          | String |
+| name        | String |
+| description | String |
+| xpReward    | Number |
+| unlockedAt  | Date   |
+
+### **14.7 Settings**
+
+تخزين:
+
+- اللغة.
+- الثيم.
+- وضع الجدولة.
+- إعدادات المؤقت.
+- تفضيلات المستخدم.
+
+### **14.8 Exam Schedule**
+
+أقترح أن تكون الامتحانات كياناً مستقلاً، وليس مجرد تاريخ داخل المادة، حتى يمكن مستقبلاً إضافة معلومات عن القاعة أو ملاحظات الامتحان.
+
+## **15. العلاقات بين البيانات**
+
+التصور التالي يوضح العلاقة الأساسية:
+
+\#chatgpt-mermaid-\_r_4ms\_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;fill:rgb(237, 237, 237);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-\_r_4ms\_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_4ms\_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-\_r_4ms\_ .error-icon{fill:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_4ms\_ .error-text{fill:rgb(237, 237, 237);stroke:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_4ms\_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-\_r_4ms\_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-\_r_4ms\_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-\_r_4ms\_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-\_r_4ms\_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-\_r_4ms\_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-\_r_4ms\_ .marker{fill:rgb(175, 175, 175);stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_4ms\_ .marker.cross{stroke:rgb(175, 175, 175);}#chatgpt-mermaid-\_r_4ms\_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";font-size:16px;}#chatgpt-mermaid-\_r_4ms\_ p{margin:0;}#chatgpt-mermaid-\_r_4ms\_ .entityBox{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_4ms\_ .relationshipLabelBox{fill:rgb(48, 48, 48);opacity:0.7;background-color:rgb(48, 48, 48);}#chatgpt-mermaid-\_r_4ms\_ .relationshipLabelBox rect{opacity:0.5;}#chatgpt-mermaid-\_r_4ms\_ .labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-\_r_4ms\_ .edgeLabel{background-color:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_4ms\_ .edgeLabel .label rect{fill:rgb(0, 0, 0);}#chatgpt-mermaid-\_r_4ms\_ .edgeLabel .label text{fill:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_4ms\_ .edgeLabel .label{fill:rgb(31, 78, 148);font-size:14px;}#chatgpt-mermaid-\_r_4ms\_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";color:rgb(237, 237, 237);}#chatgpt-mermaid-\_r_4ms\_ .edge-pattern-dashed{stroke-dasharray:8,8;}#chatgpt-mermaid-\_r_4ms\_ .node rect,#chatgpt-mermaid-\_r_4ms\_ .node circle,#chatgpt-mermaid-\_r_4ms\_ .node ellipse,#chatgpt-mermaid-\_r_4ms\_ .node polygon{fill:rgb(9, 23, 44);stroke:rgb(31, 78, 148);stroke-width:1px;}#chatgpt-mermaid-\_r_4ms\_ .relationshipLine{stroke:rgb(175, 175, 175);stroke-width:1px;fill:none;}#chatgpt-mermaid-\_r_4ms\_ .marker{fill:none!important;stroke:rgb(175, 175, 175)!important;stroke-width:1;}#chatgpt-mermaid-\_r_4ms\_ [data-look=neo].labelBkg{background-color:rgba(48, 48, 48, 0.5);}#chatgpt-mermaid-\_r_4ms\_ .node .neo-node{stroke:rgb(31, 78, 148);}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node rect,#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].cluster rect,#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-\_r_4ms\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-\_r_4ms\_-gradient);stroke-width:1px;}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node .neo-line path{stroke:rgb(31, 78, 148);filter:none;}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-\_r_4ms\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-\_r_4ms\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_4ms\_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-\_r_4ms\_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-\_r_4ms\_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,"Segoe UI",Helvetica,"Apple Color Emoji",Arial,sans-serif,"Segoe UI Emoji","Segoe UI Symbol";}MODULESESSIONCHAPTERSTUDY_LOGEXAMACTIVITY_LOGUSERACHIEVEMENTSETTINGShascontainsrecordstrackshasgeneratesunlocksowns
+
+الفكرة هي أن كل مادة تحتوي على فصول وحصص وامتحانات، وأن كل حصة يمكن أن ترتبط بسجلات دراسة وتعديلات.
+
+## **16. نظام حفظ البيانات (Data Persistence)**
+
+هذه نقطة مهمة جداً لأنك ستستخدم الموقع يومياً.
+
+أقترح في النسخة الأولى:
+
+- IndexedDB لتخزين البيانات محلياً في المتصفح.
+- حفظ التعديلات مباشرة.
+- عدم فقدان البيانات عند تحديث الصفحة.
+- تصدير نسخة احتياطية بصيغة JSON.
+- استيراد النسخة الاحتياطية لاحقاً.
+- التحقق من صحة الملف قبل الاستيراد.
+- إمكانية الاحتفاظ بنسخ احتياطية متعددة.
+
+**ملاحظة:** التخزين المحلي يعني أن البيانات مرتبطة بالمتصفح والجهاز، لذلك يجب إجراء نسخ احتياطية دورية. المزامنة بين الأجهزة تحتاج إلى خدمة خلفية مستقلة، ولم نعتمدها بعد.
+
+## **17. بنية المشروع البرمجية (Technical Architecture)**
+
+هذه توصية تقنية أولية وليست قراراً نهائياً.
+
+| التقنية       | الاستخدام             |
+| ------------- | --------------------- |
+| React         | بناء الواجهات         |
+| TypeScript    | تنظيم الكود والبيانات |
+| Vite          | بيئة التطوير والبناء  |
+| Tailwind CSS  | تنسيق الواجهات        |
+| Lucide        | الأيقونات             |
+| Recharts      | الرسوم البيانية       |
+| IndexedDB     | تخزين البيانات        |
+| Framer Motion | الحركات والانتقالات   |
+
+### **هيكل الملفات المقترح**
+
+```plaintext
+studyflow/
+│
+├── public/
+│   └── assets/
+│
+├── src/
+│   ├── components/
+│   │   ├── common/
+│   │   ├── dashboard/
+│   │   ├── schedule/
+│   │   ├── analytics/
+│   │   └── ui/
+│   │
+│   ├── pages/
+│   │   ├── Dashboard/
+│   │   ├── StudyPlan/
+│   │   ├── Analytics/
+│   │   ├── SmartSchedule/
+│   │   ├── Timer/
+│   │   ├── Achievements/
+│   │   ├── History/
+│   │   └── Settings/
+│   │
+│   ├── services/
+│   │   ├── database/
+│   │   ├── scheduler/
+│   │   ├── analytics/
+│   │   └── backup/
+│   │
+│   ├── hooks/
+│   ├── contexts/
+│   ├── locales/
+│   │   ├── en/
+│   │   └── ar/
+│   │
+│   ├── types/
+│   ├── utils/
+│   └── App.tsx
+│
+└── package.json
+```
+
+## **18. قواعد تجربة المستخدم (UX Rules)**
+
+أريد أن يكون استخدام الموقع سريعاً وبديهياً.
+
+### **التفاعلات**
+
+- Hover effects على البطاقات والأزرار.
+- انتقالات ناعمة بين الصفحات.
+- Modals لإضافة وتعديل البيانات.
+- Toast Notifications عند نجاح العمليات.
+- Confirmation Dialog قبل الحذف.
+- Skeleton Loading عند الحاجة.
+- Empty States عندما لا توجد بيانات.
+- رسائل خطأ مفهومة.
+
+### **حالات خاصة**
+
+يجب أن يتعامل الموقع مع:
+
+- عدم وجود حصص.
+- عدم وجود مواد أو فصول مسجلة بعد.
+- إدخال بيانات غير صحيحة.
+- تكرار الحصة بالخطأ.
+- استيراد ملف غير صالح.
+- انقطاع المتصفح أو إغلاق الصفحة أثناء استخدام المؤقت.
+
+### **سهولة الاستخدام**
+
+- إمكانية استخدام الموقع بالماوس ولوحة المفاتيح.
+- وضوح الأزرار.
+- عدم ازدحام الصفحات.
+- دعم الشاشات المختلفة.
+- احترام إعدادات اللغة والثيم في كل الأقسام.
+
+## **19. سيناريوهات الاستخدام الأساسية (Core User Flows)**
+
+هذه السيناريوهات تحدد ما يجب أن يستطيع المستخدم فعله.
+
+**السيناريو الأول: بناء الخطة**
+
+1. فتح الموقع.
+2. الدخول إلى Study Plan.
+3. إضافة المواد والفصول والامتحانات.
+4. إدخال الحصص.
+5. حفظ الخطة الأصلية.
+
+**السيناريو الثاني: إكمال حصة**
+
+1. فتح الحصة.
+2. بدء الدراسة أو المؤقت.
+3. إنهاء الفصل والتمارين المطلوبة.
+4. الضغط على Mark Completed.
+5. تسجيل الوقت الفعلي.
+6. تحديث الإحصائيات.
+7. تشغيل منطق التقديم التلقائي إن انطبقت شروطه.
+8. تسجيل الحدث في History.
+
+**السيناريو الثالث: حدوث تأخر**
+
+1. تسجيل الحصة على أنها Missed أو Postponed.
+2. تحليل الحصص المتأثرة.
+3. فحص الحصص المرنة.
+4. تقديم اقتراحات.
+5. معاينة التغييرات.
+6. الموافقة أو رفضها.
+7. تحديث Active Schedule.
+
+**السيناريو الرابع: مراجعة التقدم**
+
+1. فتح Dashboard.
+2. الاطلاع على التقدم الإجمالي.
+3. الدخول إلى Progress Analytics.
+4. تحديد المادة.
+5. معرفة الفصول المكتملة والمتبقية.
+6. مقارنة الإنجاز بالخطة الأصلية.
+
+## **20. معايير قبول المشروع (Acceptance Criteria)**
+
+لن نعتبر الموقع مكتملاً لمجرد أن واجهته جميلة.
+
+يجب أن يحقق ما يلي:
+
+| الاختبار     | النتيجة المطلوبة                |
+| ------------ | ------------------------------- |
+| إنشاء حصة    | حفظها وعرضها بشكل صحيح          |
+| تعديل حصة    | تحديث البيانات دون فقدان الأصل  |
+| إكمال حصة    | تحديث التقدم والإحصائيات        |
+| تقديم الحصص  | تطبيق قواعد الجدولة             |
+| تثبيت Review | عدم تغيير موعدها تلقائياً       |
+| Flex         | إمكانية استخدامها لمواد مختلفة  |
+| المؤقت       | تسجيل الوقت بشكل صحيح           |
+| Analytics    | عرض بيانات حقيقية من السجلات    |
+| History      | تسجيل التعديلات                 |
+| Backup       | تصدير واستعادة البيانات         |
+| Language     | تبديل اللغة بشكل كامل           |
+| Theme        | تبديل الثيم في كل الصفحات       |
+| Responsive   | عمل الموقع على الشاشات المختلفة |
+
+
+
+# **21. النتيجة النهائية التي نريد الوصول إليها**
+
+
+أريد أن يكون StudyFlow موقعاً تستطيع فتحه كل صباح لتعرف:
+
+- أين وصلت في خطتك؟
+- ماذا أنجزت؟
+- ماذا بقي؟
+- هل أنت متأخر أم متقدم؟
+- ما الحصة التالية؟
+- كيف يمكنك استغلال الوقت المتاح؟
+
+وفي نهاية اليوم تستطيع تسجيل إنجازاتك ومعرفة مدى تقدمك.
+
+**الهدف النهائي: أن تتحول خطتك الدراسية من جدول ثابت إلى نظام ذكي يتابع تقدمك ويتكيف مع واقع دراستك.**

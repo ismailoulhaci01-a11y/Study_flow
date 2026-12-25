@@ -1,0 +1,231 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private ownership marker for a user's isolated StudyFlow workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "serverCreatedAt", "serverUpdatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user PII stored strictly under users/{userId}/private/profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 1000 },
+        "serverCreatedAt": { "type": "string", "format": "date-time" },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "email", "displayName", "serverCreatedAt", "serverUpdatedAt"]
+    },
+    "AcademicModule": {
+      "title": "AcademicModule",
+      "description": "One of the six academic modules in StudyFlow.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "code": { "type": "string", "enum": ["SE", "PL", "PRB", "IHM", "GL", "CMP"] },
+        "color": { "type": "string", "maxLength": 32 },
+        "totalChapters": { "type": "integer" },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "code", "color", "totalChapters", "createdAt", "updatedAt", "serverUpdatedAt"]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Scheduled study session (chapter, review, flex, or blocked).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["chapter", "review", "flex", "blocked"] },
+        "chapters": { "type": "array" },
+        "title": { "type": "string", "maxLength": 200 },
+        "originalDate": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "originalPeriod": { "type": "string", "enum": ["morning", "evening"] },
+        "activeDate": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "activePeriod": { "type": "string", "enum": ["morning", "evening"] },
+        "status": { "type": "string", "enum": ["planned", "in_progress", "completed", "missed", "postponed"] },
+        "plannedDurationMinutes": { "type": "integer" },
+        "actualDurationMinutes": { "type": "number" },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isDeleted": { "type": "boolean" },
+        "deletedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "type", "chapters", "originalDate", "originalPeriod", "activeDate", "activePeriod", "status", "plannedDurationMinutes", "notes", "createdAt", "updatedAt", "serverUpdatedAt"]
+    },
+    "ChapterRecord": {
+      "title": "ChapterRecord",
+      "description": "Independent completion state for an academic module chapter.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "chapterNumber": { "type": "integer" },
+        "title": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "completed"] },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "actualDurationMinutes": { "type": "number" },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "moduleId", "chapterNumber", "status", "actualDurationMinutes", "updatedAt", "serverUpdatedAt"]
+    },
+    "ExamRecord": {
+      "title": "ExamRecord",
+      "description": "Scheduled exam for an academic module.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "moduleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "date": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "time": { "type": "string", "maxLength": 16 },
+        "location": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "moduleId", "date", "time", "createdAt", "updatedAt", "serverUpdatedAt"]
+    },
+    "StudyLog": {
+      "title": "StudyLog",
+      "description": "Recorded timer, pomodoro, or manual study session log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "moduleId": { "type": "string", "maxLength": 128 },
+        "chapterNumber": { "type": "integer" },
+        "startTime": { "type": "string", "maxLength": 64 },
+        "endTime": { "type": "string", "maxLength": 64 },
+        "durationSeconds": { "type": "number" },
+        "mode": { "type": "string", "enum": ["timer", "pomodoro", "manual"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "startTime", "endTime", "durationSeconds", "mode", "createdAt", "serverUpdatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable user audit log entry preserving history even after soft-delete.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "maxLength": 64 },
+        "moduleId": { "type": "string", "maxLength": 128 },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "oldValue": { "type": "object" },
+        "newValue": { "type": "object" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "action", "description", "timestamp", "serverUpdatedAt"]
+    },
+    "UnlockedAchievement": {
+      "title": "UnlockedAchievement",
+      "description": "Achievement unlocked by the user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "xpReward": { "type": "integer" },
+        "unlockedAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "xpReward", "unlockedAt", "serverUpdatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user StudyFlow preferences and timer/schedule settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["default"] },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "language": { "type": "string", "enum": ["en", "ar"] },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "scheduleMode": { "type": "string", "enum": ["automatic", "manual"] },
+        "autoAdvanceEnabled": { "type": "boolean" },
+        "smartAlertsEnabled": { "type": "boolean" },
+        "weeklyGoalHours": { "type": "number" },
+        "defaultSessionMinutes": { "type": "integer" },
+        "pomodoroEnabled": { "type": "boolean" },
+        "pomodoroFocusMinutes": { "type": "integer" },
+        "pomodoroShortBreakMinutes": { "type": "integer" },
+        "pomodoroLongBreakMinutes": { "type": "integer" },
+        "backupFrequency": { "type": "string", "enum": ["off", "hourly", "daily", "on_change"] },
+        "maxAutoBackups": { "type": "integer" },
+        "lastAutoBackupAt": { "type": "string", "maxLength": 64 },
+        "lastBackupError": { "type": "string", "maxLength": 500 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "serverUpdatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "language", "theme", "scheduleMode", "autoAdvanceEnabled", "smartAlertsEnabled", "weeklyGoalHours", "defaultSessionMinutes", "pomodoroEnabled", "pomodoroFocusMinutes", "pomodoroShortBreakMinutes", "pomodoroLongBreakMinutes", "backupFrequency", "maxAutoBackups", "updatedAt", "serverUpdatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root ownership marker document for each authenticated user."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private PII document (profile) isolated strictly to the owner."
+    },
+    "/users/{userId}/modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/AcademicModule" },
+      "description": "User's six fixed academic modules and their chapter totals."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "User's scheduled study sessions including blocked slots."
+    },
+    "/users/{userId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterRecord" },
+      "description": "User's independent chapter progress records."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamRecord" },
+      "description": "User's upcoming exam schedule."
+    },
+    "/users/{userId}/studyLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StudyLog" },
+      "description": "User's timer, pomodoro, and manual study logs."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User's audit activity history."
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/UnlockedAchievement" },
+      "description": "User's unlocked achievements."
+    },
+    "/users/{userId}/settings/{settingsId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User's StudyFlow application preferences."
+    }
+  }
+}

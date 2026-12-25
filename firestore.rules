@@ -1,0 +1,433 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny everything unless explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isParentOwned(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || data[key] == null || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isOptionalBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptionalMap(data, key) {
+      return !(key in data) || data[key] == null || (data[key] is map && data[key].size() <= 30);
+    }
+
+    function isValidModuleCode(val) {
+      return val in ['SE', 'PL', 'PRB', 'IHM', 'GL', 'CMP'];
+    }
+
+    function isValidSessionType(val) {
+      return val in ['chapter', 'review', 'flex', 'blocked'];
+    }
+
+    function isValidPeriod(val) {
+      return val in ['morning', 'evening'];
+    }
+
+    function isValidSessionStatus(val) {
+      return val in ['planned', 'in_progress', 'completed', 'missed', 'postponed'];
+    }
+
+    function isValidChapterStatus(val) {
+      return val in ['not_started', 'in_progress', 'completed'];
+    }
+
+    // --- Validation Blueprints (called on BOTH create and update) ---
+    function isValidUserAccount(data, userId) {
+      return data.keys().hasAll(['ownerId', 'serverCreatedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'serverCreatedAt', 'serverUpdatedAt']) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp &&
+        data.serverUpdatedAt == request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'email', 'displayName', 'serverCreatedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'email', 'displayName', 'photoURL', 'serverCreatedAt', 'serverUpdatedAt']) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        isOptionalString(data, 'photoURL', 1000) &&
+        data.serverCreatedAt is timestamp &&
+        data.serverUpdatedAt is timestamp &&
+        data.serverUpdatedAt == request.time;
+    }
+
+    function isValidAcademicModule(data, userId, moduleId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'code', 'color', 'totalChapters', 'createdAt', 'updatedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'name', 'code', 'color', 'totalChapters', 'createdAt', 'updatedAt', 'serverUpdatedAt']) &&
+        data.id is string && data.id == moduleId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        isValidModuleCode(data.code) &&
+        data.color is string && data.color.size() >= 1 && data.color.size() <= 32 &&
+        data.totalChapters is int && data.totalChapters >= 1 && data.totalChapters <= 40 &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidChaptersList(arr) {
+      return arr is list && arr.size() <= 40 && (arr.size() == 0 || (arr[0] is int && arr[0] >= 1 && arr[0] <= 40));
+    }
+
+    function isValidStudySession(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'type', 'chapters', 'originalDate', 'originalPeriod',
+          'activeDate', 'activePeriod', 'status', 'plannedDurationMinutes',
+          'notes', 'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'moduleId', 'type', 'chapters', 'title',
+          'originalDate', 'originalPeriod', 'activeDate', 'activePeriod',
+          'status', 'plannedDurationMinutes', 'actualDurationMinutes',
+          'completedAt', 'notes', 'isDeleted', 'deletedAt',
+          'createdAt', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.id is string && data.id == sessionId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        isOptionalString(data, 'moduleId', 128) &&
+        isValidSessionType(data.type) &&
+        isValidChaptersList(data.chapters) &&
+        isOptionalString(data, 'title', 200) &&
+        isIsoDate(data.originalDate) &&
+        isValidPeriod(data.originalPeriod) &&
+        isIsoDate(data.activeDate) &&
+        isValidPeriod(data.activePeriod) &&
+        isValidSessionStatus(data.status) &&
+        data.plannedDurationMinutes is number && data.plannedDurationMinutes >= 0 && data.plannedDurationMinutes <= 720 &&
+        isOptionalNumber(data, 'actualDurationMinutes', 0, 1440) &&
+        isOptionalString(data, 'completedAt', 64) &&
+        data.notes is string && data.notes.size() <= 2000 &&
+        isOptionalBool(data, 'isDeleted') &&
+        isOptionalString(data, 'deletedAt', 64) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidChapterRecord(data, userId, chapterId) {
+      return data.keys().hasAll(['id', 'ownerId', 'moduleId', 'chapterNumber', 'status', 'actualDurationMinutes', 'updatedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'moduleId', 'chapterNumber', 'title', 'status', 'completedAt', 'actualDurationMinutes', 'updatedAt', 'serverUpdatedAt']) &&
+        data.id is string && data.id == chapterId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.moduleId is string && data.moduleId.size() >= 1 && data.moduleId.size() <= 128 &&
+        data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 40 &&
+        isOptionalString(data, 'title', 200) &&
+        isValidChapterStatus(data.status) &&
+        isOptionalString(data, 'completedAt', 64) &&
+        data.actualDurationMinutes is number && data.actualDurationMinutes >= 0 && data.actualDurationMinutes <= 100000 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidExamRecord(data, userId, examId) {
+      return data.keys().hasAll(['id', 'ownerId', 'moduleId', 'date', 'time', 'createdAt', 'updatedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'moduleId', 'date', 'time', 'location', 'notes', 'createdAt', 'updatedAt', 'serverUpdatedAt']) &&
+        data.id is string && data.id == examId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.moduleId is string && data.moduleId.size() >= 1 && data.moduleId.size() <= 128 &&
+        isIsoDate(data.date) &&
+        data.time is string && data.time.size() <= 16 &&
+        isOptionalString(data, 'location', 200) &&
+        isOptionalString(data, 'notes', 2000) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidStudyLog(data, userId, logId) {
+      return data.keys().hasAll(['id', 'ownerId', 'startTime', 'endTime', 'durationSeconds', 'mode', 'createdAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'sessionId', 'moduleId', 'chapterNumber', 'startTime', 'endTime', 'durationSeconds', 'mode', 'notes', 'createdAt', 'serverUpdatedAt']) &&
+        data.id is string && data.id == logId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        isOptionalString(data, 'sessionId', 128) &&
+        isOptionalString(data, 'moduleId', 128) &&
+        isOptionalNumber(data, 'chapterNumber', 1, 40) &&
+        data.startTime is string && data.startTime.size() <= 64 &&
+        data.endTime is string && data.endTime.size() <= 64 &&
+        data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400 &&
+        data.mode in ['timer', 'pomodoro', 'manual'] &&
+        isOptionalString(data, 'notes', 2000) &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidActivityLog(data, userId, logId) {
+      return data.keys().hasAll(['id', 'ownerId', 'action', 'description', 'timestamp', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'action', 'moduleId', 'sessionId', 'description', 'oldValue', 'newValue', 'reason', 'timestamp', 'serverUpdatedAt']) &&
+        data.id is string && data.id == logId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+        isOptionalString(data, 'moduleId', 128) &&
+        isOptionalString(data, 'sessionId', 128) &&
+        data.description is string && data.description.size() <= 1000 &&
+        isOptionalMap(data, 'oldValue') &&
+        isOptionalMap(data, 'newValue') &&
+        isOptionalString(data, 'reason', 500) &&
+        data.timestamp is string && data.timestamp.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidAchievement(data, userId, achId) {
+      return data.keys().hasAll(['id', 'ownerId', 'xpReward', 'unlockedAt', 'serverUpdatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'xpReward', 'unlockedAt', 'serverUpdatedAt']) &&
+        data.id is string && data.id == achId && isValidId(data.id) &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.xpReward is int && data.xpReward >= 0 && data.xpReward <= 5000 &&
+        data.unlockedAt is string && data.unlockedAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    function isValidSettings(data, userId, settingsId) {
+      return settingsId == 'default' &&
+        data.keys().hasAll([
+          'id', 'ownerId', 'language', 'theme', 'scheduleMode',
+          'autoAdvanceEnabled', 'smartAlertsEnabled', 'weeklyGoalHours',
+          'defaultSessionMinutes', 'pomodoroEnabled', 'pomodoroFocusMinutes',
+          'pomodoroShortBreakMinutes', 'pomodoroLongBreakMinutes',
+          'backupFrequency', 'maxAutoBackups', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'language', 'theme', 'scheduleMode',
+          'autoAdvanceEnabled', 'smartAlertsEnabled', 'weeklyGoalHours',
+          'defaultSessionMinutes', 'pomodoroEnabled', 'pomodoroFocusMinutes',
+          'pomodoroShortBreakMinutes', 'pomodoroLongBreakMinutes',
+          'backupFrequency', 'maxAutoBackups', 'lastAutoBackupAt',
+          'lastBackupError', 'updatedAt', 'serverUpdatedAt'
+        ]) &&
+        data.id == 'default' &&
+        data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == userId &&
+        data.language in ['en', 'ar'] &&
+        data.theme in ['dark', 'light'] &&
+        data.scheduleMode in ['automatic', 'manual'] &&
+        data.autoAdvanceEnabled is bool &&
+        data.smartAlertsEnabled is bool &&
+        data.weeklyGoalHours is number && data.weeklyGoalHours >= 1 && data.weeklyGoalHours <= 168 &&
+        data.defaultSessionMinutes is int && data.defaultSessionMinutes >= 15 && data.defaultSessionMinutes <= 480 &&
+        data.pomodoroEnabled is bool &&
+        data.pomodoroFocusMinutes is int && data.pomodoroFocusMinutes >= 5 && data.pomodoroFocusMinutes <= 180 &&
+        data.pomodoroShortBreakMinutes is int && data.pomodoroShortBreakMinutes >= 1 && data.pomodoroShortBreakMinutes <= 60 &&
+        data.pomodoroLongBreakMinutes is int && data.pomodoroLongBreakMinutes >= 5 && data.pomodoroLongBreakMinutes <= 90 &&
+        data.backupFrequency in ['off', 'hourly', 'daily', 'on_change'] &&
+        data.maxAutoBackups is int && data.maxAutoBackups >= 1 && data.maxAutoBackups <= 100 &&
+        isOptionalString(data, 'lastAutoBackupAt', 64) &&
+        isOptionalString(data, 'lastBackupError', 500) &&
+        data.updatedAt is string && data.updatedAt.size() <= 64 &&
+        data.serverUpdatedAt is timestamp && data.serverUpdatedAt == request.time;
+    }
+
+    // --- User Workspace Root ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().serverCreatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId) &&
+        isValidUserAccount(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().serverCreatedAt == existing().serverCreatedAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['serverUpdatedAt']);
+      allow delete: if false;
+
+      // Private PII (Split Collection strategy)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'profile' && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if false;
+        allow create: if isValidId(userId) && docId == 'profile' && isOwner(userId) &&
+          isValidUserProfile(incoming(), userId) &&
+          incoming().serverCreatedAt == request.time &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && docId == 'profile' && isOwner(userId) &&
+          isValidUserProfile(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().serverCreatedAt == existing().serverCreatedAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'serverUpdatedAt']) &&
+          isParentOwned(userId);
+        allow delete: if false;
+      }
+
+      // Academic Modules
+      match /modules/{moduleId} {
+        allow get: if isValidId(userId) && isValidId(moduleId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(moduleId) && isOwner(userId) &&
+          isValidAcademicModule(incoming(), userId, moduleId) &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && isValidId(moduleId) && isOwner(userId) &&
+          isValidAcademicModule(incoming(), userId, moduleId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().code == existing().code &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'color', 'totalChapters', 'updatedAt', 'serverUpdatedAt']) &&
+          isParentOwned(userId);
+        allow delete: if isValidId(userId) && isValidId(moduleId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Study Sessions (enforces immutable type, originalDate, originalPeriod!)
+      match /sessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(sessionId) && isOwner(userId) &&
+          isValidStudySession(incoming(), userId, sessionId) &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && isValidId(sessionId) && isOwner(userId) &&
+          isValidStudySession(incoming(), userId, sessionId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().type == existing().type &&
+          incoming().originalDate == existing().originalDate &&
+          incoming().originalPeriod == existing().originalPeriod &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'moduleId', 'chapters', 'title', 'activeDate', 'activePeriod',
+            'status', 'plannedDurationMinutes', 'actualDurationMinutes',
+            'completedAt', 'notes', 'isDeleted', 'deletedAt', 'updatedAt', 'serverUpdatedAt'
+          ]) &&
+          isParentOwned(userId);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Chapter Records
+      match /chapters/{chapterId} {
+        allow get: if isValidId(userId) && isValidId(chapterId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(chapterId) && isOwner(userId) &&
+          isValidChapterRecord(incoming(), userId, chapterId) &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && isValidId(chapterId) && isOwner(userId) &&
+          isValidChapterRecord(incoming(), userId, chapterId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().moduleId == existing().moduleId &&
+          incoming().chapterNumber == existing().chapterNumber &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'status', 'completedAt', 'actualDurationMinutes', 'updatedAt', 'serverUpdatedAt']) &&
+          isParentOwned(userId);
+        allow delete: if isValidId(userId) && isValidId(chapterId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Exam Records
+      match /exams/{examId} {
+        allow get: if isValidId(userId) && isValidId(examId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(examId) && isOwner(userId) &&
+          isValidExamRecord(incoming(), userId, examId) &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && isValidId(examId) && isOwner(userId) &&
+          isValidExamRecord(incoming(), userId, examId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['moduleId', 'date', 'time', 'location', 'notes', 'updatedAt', 'serverUpdatedAt']) &&
+          isParentOwned(userId);
+        allow delete: if isValidId(userId) && isValidId(examId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Study Logs
+      match /studyLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId) && isOwner(userId) &&
+          isValidStudyLog(incoming(), userId, logId) &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && isValidId(logId) && isOwner(userId) &&
+          isValidStudyLog(incoming(), userId, logId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['sessionId', 'moduleId', 'chapterNumber', 'startTime', 'endTime', 'durationSeconds', 'mode', 'notes', 'serverUpdatedAt']) &&
+          isParentOwned(userId);
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Activity Logs (audit trail: append-only or owner-reset delete)
+      match /activityLogs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(logId) && isOwner(userId) &&
+          isValidActivityLog(incoming(), userId, logId) &&
+          isParentOwned(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(logId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // Unlocked Achievements
+      match /achievements/{achievementId} {
+        allow get: if isValidId(userId) && isValidId(achievementId) && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(achievementId) && isOwner(userId) &&
+          isValidAchievement(incoming(), userId, achievementId) &&
+          isParentOwned(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(achievementId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      // User Settings
+      match /settings/{settingsId} {
+        allow get: if isValidId(userId) && settingsId == 'default' && isOwner(userId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if false;
+        allow create: if isValidId(userId) && settingsId == 'default' && isOwner(userId) &&
+          isValidSettings(incoming(), userId, settingsId) &&
+          isParentOwned(userId);
+        allow update: if isValidId(userId) && settingsId == 'default' && isOwner(userId) &&
+          isValidSettings(incoming(), userId, settingsId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().id == existing().id &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'language', 'theme', 'scheduleMode', 'autoAdvanceEnabled',
+            'smartAlertsEnabled', 'weeklyGoalHours', 'defaultSessionMinutes',
+            'pomodoroEnabled', 'pomodoroFocusMinutes', 'pomodoroShortBreakMinutes',
+            'pomodoroLongBreakMinutes', 'backupFrequency', 'maxAutoBackups',
+            'lastAutoBackupAt', 'lastBackupError', 'updatedAt', 'serverUpdatedAt'
+          ]) &&
+          isParentOwned(userId);
+        allow delete: if false;
+      }
+    }
+  }
+}

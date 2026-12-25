@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-en: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-ar: 'Cairo', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --sf-bg: #f5f4fb;
+    --sf-surface: #ffffff;
+    --sf-surface-2: #f0edf9;
+    --sf-border: #e3def2;
+    --sf-text: #17122c;
+    --sf-text-secondary: #534a73;
+    --sf-text-muted: #766d94;
+  }
+
+  .dark {
+    --sf-bg: #0b0816;
+    --sf-surface: #141026;
+    --sf-surface-2: #1c1636;
+    --sf-border: #271f47;
+    --sf-text: #f5f3ff;
+    --sf-text-secondary: #b4a9d4;
+    --sf-text-muted: #7d72a3;
+  }
+
+  html {
+    font-family: var(--font-en);
+    background-color: var(--sf-bg);
+    color: var(--sf-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html[dir="rtl"] {
+    font-family: var(--font-ar);
+  }
+
+  body {
+    background-color: var(--sf-bg);
+    color: var(--sf-text);
+    overflow-x: hidden;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+}
+
+.font-mono-nums {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle ambient lighting for dark purple workspace */
+.ambient-canvas {
+  background-color: var(--sf-bg);
+  background-image:
+    radial-gradient(ellipse 60% 40% at 15% -5%, rgba(124, 58, 237, 0.08), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 85% 0%, rgba(59, 130, 246, 0.06), transparent 60%);
+}
+
+.dark .ambient-canvas {
+  background-color: var(--sf-bg);
+  background-image:
+    radial-gradient(ellipse 65% 42% at 12% -6%, rgba(124, 58, 237, 0.2), transparent 65%),
+    radial-gradient(ellipse 55% 38% at 88% -4%, rgba(79, 70, 229, 0.16), transparent 62%),
+    radial-gradient(ellipse 40% 30% at 50% 100%, rgba(168, 85, 247, 0.08), transparent 70%);
+}
+
+/* Refined scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(124, 58, 237, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(124, 58, 237, 0.42);
+}
+
+/* Glass panel subtle surface */
+.sf-card {
+  background-color: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: 1rem;
+  transition: border-color 180ms ease, background-color 200ms ease, transform 180ms ease;
+}
+
+.sf-card-interactive:hover {
+  border-color: rgba(139, 92, 246, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
