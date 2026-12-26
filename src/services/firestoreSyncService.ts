@@ -201,6 +201,12 @@ export async function ensureUserWorkspaceDocs(user: User): Promise<void> {
         serverCreatedAt: serverTimestamp(),
         serverUpdatedAt: serverTimestamp(),
       });
+    } else if (existingUserDoc.data()?.ownerId !== uid) {
+      await setDoc(userDocRef, {
+        ownerId: uid,
+        serverCreatedAt: existingUserDoc.data()?.serverCreatedAt ?? serverTimestamp(),
+        serverUpdatedAt: serverTimestamp(),
+      });
     }
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, userPath);
@@ -623,7 +629,36 @@ export async function syncSnapshotDiffToFirestore(
         }
       }
       if (failedOps.length > 0) {
-        handleFirestoreError(firstError, OperationType.WRITE, failedOps.join(', '));
+        let diag = `[${failedOps.length}/${chunk.length} failed]`;
+        try {
+          const firstOp = chunk.find((c) => failedOps[0] === `${c.kind}:${c.path}`);
+          const parentSnap = await getDoc(doc(dbFirestore, 'users', uid));
+          const pData = parentSnap.exists() ? parentSnap.data() : null;
+          diag += ` parent=${parentSnap.exists() ? 'yes' : 'no'}`;
+          if (parentSnap.exists()) {
+            diag += ` parentOwner=${pData?.ownerId === uid ? 'ok' : String(pData?.ownerId)}`;
+          }
+          if (firstOp && firstOp.kind === 'set') {
+            const targetSnap = await getDoc(doc(dbFirestore, firstOp.path));
+            diag += ` target=${targetSnap.exists() ? 'update' : 'create'}`;
+            if (targetSnap.exists() && firstOp.data) {
+              const ex = targetSnap.data();
+              if ('createdAt' in ex && ex.createdAt !== firstOp.data.createdAt) {
+                diag += ` createdAtMismatch(${String(ex.createdAt)}!=${String(firstOp.data.createdAt)})`;
+              }
+              if ('code' in ex && ex.code !== firstOp.data.code) {
+                diag += ` codeMismatch`;
+              }
+              const extraKeys = Object.keys(firstOp.data).filter((k) => !(k in ex));
+              const removedKeys = Object.keys(ex).filter((k) => !(k in firstOp.data!));
+              if (extraKeys.length) diag += ` +keys:${extraKeys.join('|')}`;
+              if (removedKeys.length) diag += ` -keys:${removedKeys.join('|')}`;
+            }
+          }
+        } catch {
+          diag += ' diagReadFailed';
+        }
+        handleFirestoreError(firstError, OperationType.WRITE, `${diag} :: ${failedOps.join(', ')}`);
       }
     }
   }
