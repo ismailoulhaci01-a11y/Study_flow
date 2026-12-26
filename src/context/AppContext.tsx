@@ -252,7 +252,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCloudSync((prev) => ({ ...prev, syncing: true, error: null }));
     try {
       const snap = await buildBackupSnapshot();
-      const nextSigs = await syncSnapshotDiffToFirestore(uid, snap, cloudSignaturesRef.current);
+      const nextSigs = await syncSnapshotDiffToFirestore(
+        uid,
+        snap,
+        cloudSignaturesRef.current,
+        (committed) => {
+          cloudSignaturesRef.current = committed;
+        }
+      );
       cloudSignaturesRef.current = nextSigs;
       setCloudSync({
         connected: true,
@@ -487,7 +494,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           // Cloud is the source of truth: hydrate locally and diff only missing docs (zero redundant writes)
           await hydrateIndexedDb(cloud.snapshot);
           const hydratedLocal = await buildBackupSnapshot();
-          cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(uid, hydratedLocal, cloudSigs);
+          cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(
+            uid,
+            hydratedLocal,
+            cloudSigs,
+            (committed) => {
+              cloudSignaturesRef.current = committed;
+            }
+          );
         } else {
           // Empty cloud workspace: safely migrate any existing local data once
           let migratedFromFile = false;
@@ -535,7 +549,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           cloudSignaturesRef.current = await syncSnapshotDiffToFirestore(
             uid,
             initialLocal,
-            cloud.hasAnyDocs ? cloudSigs : null
+            cloud.hasAnyDocs ? cloudSigs : null,
+            (committed) => {
+              cloudSignaturesRef.current = committed;
+            }
           );
         }
 

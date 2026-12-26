@@ -53,7 +53,60 @@ type SyncCollectionKey =
   | 'achievements';
 
 const COLLECTION_LIMIT = 500;
-const MAX_BATCH_OPS = 400;
+// Keep batches small so per-document rules (exists() + get() in isParentOwned)
+// stay strictly under Firestore's 20 document-access calls per batch limit.
+const MAX_BATCH_OPS = 8;
+
+const VALID_ID_RE = /^[a-zA-Z0-9_-]{1,128}$/;
+
+const ALLOWED_KEYS: Record<SyncCollectionKey | 'settings', readonly string[]> = {
+  modules: ['id', 'ownerId', 'name', 'code', 'color', 'totalChapters', 'createdAt', 'updatedAt', 'serverUpdatedAt'],
+  sessions: [
+    'id', 'ownerId', 'moduleId', 'type', 'chapters', 'title',
+    'originalDate', 'originalPeriod', 'activeDate', 'activePeriod',
+    'status', 'plannedDurationMinutes', 'actualDurationMinutes',
+    'completedAt', 'notes', 'isDeleted', 'deletedAt',
+    'createdAt', 'updatedAt', 'serverUpdatedAt',
+  ],
+  chapters: ['id', 'ownerId', 'moduleId', 'chapterNumber', 'title', 'status', 'completedAt', 'actualDurationMinutes', 'updatedAt', 'serverUpdatedAt'],
+  exams: ['id', 'ownerId', 'moduleId', 'date', 'time', 'location', 'notes', 'createdAt', 'updatedAt', 'serverUpdatedAt'],
+  studyLogs: ['id', 'ownerId', 'sessionId', 'moduleId', 'chapterNumber', 'startTime', 'endTime', 'durationSeconds', 'mode', 'notes', 'createdAt', 'serverUpdatedAt'],
+  activityLogs: ['id', 'ownerId', 'action', 'moduleId', 'sessionId', 'description', 'oldValue', 'newValue', 'reason', 'timestamp', 'serverUpdatedAt'],
+  achievements: ['id', 'ownerId', 'xpReward', 'unlockedAt', 'serverUpdatedAt'],
+  settings: [
+    'id', 'ownerId', 'language', 'theme', 'scheduleMode',
+    'autoAdvanceEnabled', 'smartAlertsEnabled', 'weeklyGoalHours',
+    'defaultSessionMinutes', 'pomodoroEnabled', 'pomodoroFocusMinutes',
+    'pomodoroShortBreakMinutes', 'pomodoroLongBreakMinutes',
+    'backupFrequency', 'maxAutoBackups', 'lastAutoBackupAt',
+    'lastBackupError', 'updatedAt', 'serverUpdatedAt',
+  ],
+};
+
+function pickAllowedKeys(
+  raw: Record<string, unknown>,
+  allowed: readonly string[]
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of allowed) {
+    if (key in raw && raw[key] !== undefined) {
+      out[key] = raw[key];
+    }
+  }
+  return out;
+}
+
+function capMapEntries(val: unknown, maxEntries = 30): Record<string, unknown> | null {
+  if (val === null || val === undefined || typeof val !== 'object' || Array.isArray(val)) {
+    return null;
+  }
+  const entries = Object.entries(val as Record<string, unknown>).slice(0, maxEntries);
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of entries) {
+    out[k] = v;
+  }
+  return out;
+}
 
 function stripUndefinedDeep(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -338,6 +391,8 @@ function sanitizeRecordForFirestore(
     if (typeof base.action === 'string') base.action = base.action.slice(0, 64);
     if (typeof base.description === 'string') base.description = base.description.slice(0, 1000);
     if (typeof base.reason === 'string') base.reason = base.reason.slice(0, 500);
+    if ('oldValue' in base) base.oldValue = capMapEntries(base.oldValue, 30);
+    if ('newValue' in base) base.newValue = capMapEntries(base.newValue, 30);
     // Activity logs are immutable (allow update: if false)
   }
   if (collectionName === 'achievements' && typeof base.xpReward === 'number') {
@@ -347,7 +402,26 @@ function sanitizeRecordForFirestore(
     if (typeof base.location === 'string') base.location = base.location.slice(0, 200);
     if (typeof base.time === 'string') base.time = base.time.slice(0, 16);
   }
-  return base;
+  // Ensure required string timestamps never exceed 64 chars
+  for (const tsField of ['createdAt', 'updatedAt', 'timestamp', 'unlockedAt', 'startTime', 'endTime', 'completedAt', 'deletedAt']) {
+    if (typeof base[tsField] === 'string' && (base[tsField] as string).length > 64) {
+      base[tsField] = (base[tsField] as string).slice(0, 64);
+    }
+  }
+  return pickAllowedKeys(base, ALLOWED_KEYS[collectionName]);
+}
+
+function cloneSignatureMap(src: SnapshotSignatureMap): SnapshotSignatureMap {
+  return {
+    modules: new Map(src.modules),
+    sessions: new Map(src.sessions),
+    chapters: new Map(src.chapters),
+    exams: new Map(src.exams),
+    studyLogs: new Map(src.studyLogs),
+    activityLogs: new Map(src.activityLogs),
+    achievements: new Map(src.achievements),
+    settings: src.settings,
+  };
 }
 
 /**
@@ -357,11 +431,28 @@ function sanitizeRecordForFirestore(
 export async function syncSnapshotDiffToFirestore(
   uid: string,
   nextSnap: BackupSnapshot,
-  prevSignatures: SnapshotSignatureMap | null
+  prevSignatures: SnapshotSignatureMap | null,
+  onProgress?: (committedSignatures: SnapshotSignatureMap) => void
 ): Promise<SnapshotSignatureMap> {
   const nextSignatures = buildSignatureMap(nextSnap);
+  const committedSignatures: SnapshotSignatureMap = prevSignatures
+    ? cloneSignatureMap(prevSignatures)
+    : {
+        modules: new Map(),
+        sessions: new Map(),
+        chapters: new Map(),
+        exams: new Map(),
+        studyLogs: new Map(),
+        activityLogs: new Map(),
+        achievements: new Map(),
+        settings: '',
+      };
+
   const ops: Array<{
     kind: 'set' | 'delete';
+    col: SyncCollectionKey | 'settings';
+    id: string;
+    sig?: string;
     path: string;
     data?: Record<string, unknown>;
   }> = [];
@@ -382,6 +473,7 @@ export async function syncSnapshotDiffToFirestore(
     const nextMap = nextSignatures[col];
 
     for (const item of items) {
+      if (typeof item.id !== 'string' || !VALID_ID_RE.test(item.id)) continue;
       const nextSig = nextMap.get(item.id);
       const prevSig = prevMap.get(item.id);
       if (prevSig === nextSig) continue;
@@ -393,6 +485,9 @@ export async function syncSnapshotDiffToFirestore(
 
       ops.push({
         kind: 'set',
+        col,
+        id: item.id,
+        sig: nextSig,
         path: `users/${uid}/${col}/${item.id}`,
         data: sanitizeRecordForFirestore(col, item, uid),
       });
@@ -400,9 +495,12 @@ export async function syncSnapshotDiffToFirestore(
 
     if (prevSignatures) {
       for (const oldId of prevMap.keys()) {
+        if (!VALID_ID_RE.test(oldId)) continue;
         if (!nextMap.has(oldId)) {
           ops.push({
             kind: 'delete',
+            col,
+            id: oldId,
             path: `users/${uid}/${col}/${oldId}`,
           });
         }
@@ -411,52 +509,61 @@ export async function syncSnapshotDiffToFirestore(
   }
 
   if (!prevSignatures || prevSignatures.settings !== nextSignatures.settings) {
-    const settingsData = stripUndefined(
+    const rawSettings = stripUndefined(
       (nextSnap.settings ?? DEFAULT_SETTINGS) as unknown as Record<string, unknown>
     );
-    settingsData.id = 'default';
-    settingsData.ownerId = uid;
-    settingsData.serverUpdatedAt = serverTimestamp();
-    if (typeof settingsData.weeklyGoalHours === 'number') {
-      settingsData.weeklyGoalHours = Math.max(1, Math.min(168, settingsData.weeklyGoalHours));
+    rawSettings.id = 'default';
+    rawSettings.ownerId = uid;
+    rawSettings.serverUpdatedAt = serverTimestamp();
+    if (typeof rawSettings.weeklyGoalHours === 'number') {
+      rawSettings.weeklyGoalHours = Math.max(1, Math.min(168, rawSettings.weeklyGoalHours));
     }
-    if (typeof settingsData.defaultSessionMinutes === 'number') {
-      settingsData.defaultSessionMinutes = Math.max(
+    if (typeof rawSettings.defaultSessionMinutes === 'number') {
+      rawSettings.defaultSessionMinutes = Math.max(
         15,
-        Math.min(480, Math.round(settingsData.defaultSessionMinutes))
+        Math.min(480, Math.round(rawSettings.defaultSessionMinutes))
       );
     }
-    if (typeof settingsData.pomodoroFocusMinutes === 'number') {
-      settingsData.pomodoroFocusMinutes = Math.max(
+    if (typeof rawSettings.pomodoroFocusMinutes === 'number') {
+      rawSettings.pomodoroFocusMinutes = Math.max(
         5,
-        Math.min(180, Math.round(settingsData.pomodoroFocusMinutes))
+        Math.min(180, Math.round(rawSettings.pomodoroFocusMinutes))
       );
     }
-    if (typeof settingsData.pomodoroShortBreakMinutes === 'number') {
-      settingsData.pomodoroShortBreakMinutes = Math.max(
+    if (typeof rawSettings.pomodoroShortBreakMinutes === 'number') {
+      rawSettings.pomodoroShortBreakMinutes = Math.max(
         1,
-        Math.min(60, Math.round(settingsData.pomodoroShortBreakMinutes))
+        Math.min(60, Math.round(rawSettings.pomodoroShortBreakMinutes))
       );
     }
-    if (typeof settingsData.pomodoroLongBreakMinutes === 'number') {
-      settingsData.pomodoroLongBreakMinutes = Math.max(
+    if (typeof rawSettings.pomodoroLongBreakMinutes === 'number') {
+      rawSettings.pomodoroLongBreakMinutes = Math.max(
         5,
-        Math.min(90, Math.round(settingsData.pomodoroLongBreakMinutes))
+        Math.min(90, Math.round(rawSettings.pomodoroLongBreakMinutes))
       );
     }
-    if (typeof settingsData.maxAutoBackups === 'number') {
-      settingsData.maxAutoBackups = Math.max(
+    if (typeof rawSettings.maxAutoBackups === 'number') {
+      rawSettings.maxAutoBackups = Math.max(
         1,
-        Math.min(100, Math.round(settingsData.maxAutoBackups))
+        Math.min(100, Math.round(rawSettings.maxAutoBackups))
       );
     }
-    if (typeof settingsData.lastBackupError === 'string') {
-      settingsData.lastBackupError = settingsData.lastBackupError.slice(0, 500);
+    if (typeof rawSettings.lastBackupError === 'string') {
+      rawSettings.lastBackupError = rawSettings.lastBackupError.slice(0, 500);
+    }
+    if (typeof rawSettings.lastAutoBackupAt === 'string') {
+      rawSettings.lastAutoBackupAt = rawSettings.lastAutoBackupAt.slice(0, 64);
+    }
+    if (typeof rawSettings.updatedAt === 'string') {
+      rawSettings.updatedAt = rawSettings.updatedAt.slice(0, 64);
     }
     ops.push({
       kind: 'set',
+      col: 'settings',
+      id: 'default',
+      sig: nextSignatures.settings,
       path: `users/${uid}/settings/default`,
-      data: settingsData,
+      data: pickAllowedKeys(rawSettings, ALLOWED_KEYS.settings),
     });
   }
 
@@ -475,13 +582,19 @@ export async function syncSnapshotDiffToFirestore(
     }
     try {
       await batch.commit();
+      for (const op of chunk) {
+        if (op.col === 'settings') {
+          committedSignatures.settings = op.sig ?? nextSignatures.settings;
+        } else if (op.kind === 'set' && op.sig !== undefined) {
+          committedSignatures[op.col].set(op.id, op.sig);
+        } else if (op.kind === 'delete') {
+          committedSignatures[op.col].delete(op.id);
+        }
+      }
+      onProgress?.(cloneSignatureMap(committedSignatures));
     } catch (error) {
-      const summary = chunk
-        .slice(0, 8)
-        .map((c) => `${c.kind}:${c.path}`)
-        .join(', ');
-      const pathHint = chunk.length > 8 ? `${summary} (+${chunk.length - 8} more)` : summary;
-      handleFirestoreError(error, OperationType.WRITE, pathHint || `users/${uid}`);
+      const summary = chunk.map((c) => `${c.kind}:${c.path}`).join(', ');
+      handleFirestoreError(error, OperationType.WRITE, summary || `users/${uid}`);
     }
   }
 
