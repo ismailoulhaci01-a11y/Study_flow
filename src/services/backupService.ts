@@ -204,6 +204,36 @@ export async function restoreFromSnapshot(
       db.pendingProposals,
     ],
     async () => {
+      const [existingModules, existingSessions, existingExams] = await Promise.all([
+        db.modules.toArray(),
+        db.sessions.toArray(),
+        db.exams.toArray(),
+      ]);
+      const existingModMap = new Map(existingModules.map((m) => [m.id, m]));
+      const existingSessMap = new Map(existingSessions.map((s) => [s.id, s]));
+      const existingExamMap = new Map(existingExams.map((e) => [e.id, e]));
+
+      const safeModules = snapshot.modules.map((m) => {
+        const prev = existingModMap.get(m.id);
+        return prev ? { ...m, code: prev.code, createdAt: prev.createdAt } : m;
+      });
+      const safeSessions = snapshot.sessions.map((s) => {
+        const prev = existingSessMap.get(s.id);
+        return prev
+          ? {
+              ...s,
+              type: prev.type,
+              originalDate: prev.originalDate,
+              originalPeriod: prev.originalPeriod,
+              createdAt: prev.createdAt,
+            }
+          : s;
+      });
+      const safeExams = snapshot.exams.map((e) => {
+        const prev = existingExamMap.get(e.id);
+        return prev ? { ...e, createdAt: prev.createdAt } : e;
+      });
+
       await Promise.all([
         db.modules.clear(),
         db.sessions.clear(),
@@ -215,10 +245,10 @@ export async function restoreFromSnapshot(
         db.pendingProposals.clear(),
       ]);
 
-      await db.modules.bulkPut(snapshot.modules);
-      await db.sessions.bulkPut(snapshot.sessions);
+      await db.modules.bulkPut(safeModules);
+      await db.sessions.bulkPut(safeSessions);
       await db.chapters.bulkPut(snapshot.chapters);
-      await db.exams.bulkPut(snapshot.exams);
+      await db.exams.bulkPut(safeExams);
       await db.studyLogs.bulkPut(snapshot.studyLogs);
       await db.activityLogs.bulkPut(snapshot.activityLogs);
       await db.achievements.bulkPut(snapshot.achievements);

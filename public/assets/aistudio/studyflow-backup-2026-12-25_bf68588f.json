@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "app": "StudyFlow",
+  "exportedAt": "2026-12-25T23:00:03.769Z",
+  "modules": [
+    {
+      "name": "Compilation",
+      "color": "#EC4899",
+      "code": "CMP",
+      "totalChapters": 6,
+      "updatedAt": "2026-12-25T02:52:42.397Z",
+      "createdAt": "2026-12-25T02:52:42.397Z",
+      "id": "mod_cmp"
+    },
+    {
+      "id": "mod_gl",
+      "name": "Software Engineering",
+      "totalChapters": 6,
+      "createdAt": "2026-12-25T02:52:42.397Z",
+      "code": "GL",
+      "updatedAt": "2026-12-25T02:52:42.397Z",
+      "color": "#F59E0B"
+    },
+    {
+      "createdAt": "2026-12-25T02:52:42.397Z",
+      "id": "mod_ihm",
+      "name": "Human-Machine Interface",
+      "color": "#10B981",
+      "updatedAt": "2026-12-25T02:52:42.397Z",
+      "code": "IHM",
+      "totalChapters": 5
+    },
+    {
+      "createdAt": "2026-12-25T02:52:42.397Z",
+      "code": "PL",
+      "id": "mod_pl",
+      "updatedAt": "2026-12-25T02:52:42.397Z",
+      "totalChapters": 5,
+      "color": "#3B82F6",
+      "name": "Linear Programming"
+    },
+    {
+      "updatedAt": "2026-12-25T02:52:42.397Z",
+      "id": "mod_prb",
+      "name": "Probability and Statistics",
+      "color": "#06B6D4",
+      "createdAt": "2026-12-25T02:52:42.397Z",
+      "totalChapters": 6,
+      "code": "PRB"
+    },
+    {
+      "name": "Operating Systems 2",
+      "color": "#8B5CF6",
+      "createdAt": "2026-12-25T02:52:42.397Z",
+      "id": "mod_se",
+      "code": "SE",
+      "totalChapters": 6,
+      "updatedAt": "2026-12-25T02:52:42.397Z"
+    }
+  ],
+  "sessions": [
+    {
+      "originalDate": "2026-12-26",
+      "plannedDurationMinutes": 120,
+      "activePeriod": "morning",
+      "createdAt": "2026-12-25T04:24:32.986Z",
+      "originalPeriod": "morning",
+      "chapters": [
+        2
+      ],
+      "type": "chapter",
+      "notes": "",
+      "updatedAt": "2026-12-25T04:24:32.986Z",
+      "id": "sess_445070ce-7cec-48c0-9488-636dc6ca8dc0",
+      "moduleId": "mod_se",
+      "activeDate": "2026-12-26",
+      "status": "planned",
+      "isDeleted": false
+    },
+    {
+      "notes": "",
+      "type": "blocked",
+      "status": "planned",
+      "originalPeriod": "morning",
+      "moduleId": null,
+      "createdAt": "2026-12-25T04:23:08.779Z",
+      "activeDate": "2026-12-25",
+      "title": "عمل",
+      "isDeleted": false,
+      "chapters": [],
+      "id": "sess_4f1b3baf-538a-4fbf-aa52-f897886d857a",
+      "activePeriod": "morning",
+      "originalDate": "2026-12-25",
+      "updatedAt": "2026-12-25T04:23:08.779Z",
+      "plannedDurationMinutes": 0
+    },
+    {
+      "chapters": [],
+      "createdAt": "2026-12-25T04:28:52.434Z",
+      "plannedDurationMinutes": 120,
+      "originalPeriod": "evening",
+      "id": "sess_6d290f4c-a720-4cb3-a9f2-7a3dee0237ce",
+      "activeDate": "2026-12-27",
+      "isDeleted": false,
+      "originalDate": "2026-12-27",
+      "status": "planned",
+      "moduleId": "mod_se",
+      "activePeriod": "evening",
+      "updatedAt": "2026-12-25T04:28:52.434Z",
+      "type": "flex",
+      "notes": ""
+    },
+    {
+      "chapters": [
+        1
+      ],
+      "type": "chapter",
+      "originalPeriod": "evening",
+      "createdAt": "2026-12-25T04:24:05.324Z",
+      "plannedDurationMinutes": 120,
+      "isDeleted": false,
+      "activeDate": "2026-12-25",
+      "status": "planned",
+      "notes": "",
+      "moduleId": "mod_se",
+      "originalDate": "2026-12-25",
+      "id": "sess_a25aed58-1ed6-4681-97a7-c60dc9b7a96a",
+      "updatedAt": "2026-12-25T04:24:05.324Z",
+      "activePeriod": "evening"
+    },
+    {
+      "updatedAt": "2026-12-25T04:25:54.282Z",
+      "plannedDurationMinutes": 120,
+      "originalDate": "2026-12-26",
+      "originalPeriod": "evening",
+      "activeDate": "2026-12-26",
+      "activePeriod": "evening",
+      "isDeleted": false,
+      "chapters": [
+        3
+      ],
+      "type": "chapter",
+      "notes": "",
+      "createdAt": "2026-12-25T04:25:54.282Z",
+      "moduleId": "mod_se",
+      "status": "planned",
+      "id": "sess_ace7d57f-c38b-4a4e-ac3f-203f87c3bb6a"
+    },
+    {
+      "chapters": [
+        4
+      ],
+      "id": "sess_b74c02b4-1799-42e8-9fb7-27cbe0e50067",
+      "status": "planned",
+      "type": "chapter",
+      "createdAt": "2026-12-25T04:26:31.714Z",
+      "notes": "",
+      "originalPeriod": "morning",
+      "isDeleted": false,
+      "originalDate": "2026-12-27",
+      "plannedDurationMinutes": 120,
+      "activePeriod": "morning",
+      "moduleId": "mod_se",
+      "activeDate": "2026-12-27",
+      "updatedAt": "2026-12-25T04:26:31.714Z"
+    }
+  ],
+  "chapters": [],
+  "exams": [],
+  "studyLogs": [],
+  "activityLogs": [
+    {
+      "oldValue": null,
+      "sessionId": "sess_4f1b3baf-538a-4fbf-aa52-f897886d857a",
+      "id": "act_2a172629-c6f1-46f5-adaf-c1bb8afc6d64",
+      "action": "session_created",
+      "timestamp": "2026-12-25T04:23:08.800Z",
+      "description": "Created Blocked · عمل on 2026-12-25 (morning)",
+      "newValue": {
+        "period": "morning",
+        "date": "2026-12-25",
+        "chapters": [],
+        "type": "blocked"
+      },
+      "moduleId": null
+    },
+    {
+      "timestamp": "2026-12-25T04:25:54.294Z",
+      "action": "session_created",
+      "description": "Created SE · Ch. 3 on 2026-12-26 (evening)",
+      "oldValue": null,
+      "id": "act_78f8a645-be7f-45fb-9d2f-7653cc469d06",
+      "sessionId": "sess_ace7d57f-c38b-4a4e-ac3f-203f87c3bb6a",
+      "moduleId": "mod_se",
+      "newValue": {
+        "date": "2026-12-26",
+        "chapters": [
+          3
+        ],
+        "period": "evening",
+        "type": "chapter"
+      }
+    },
+    {
+      "oldValue": null,
+      "action": "flex_assigned",
+      "timestamp": "2026-12-25T04:28:52.457Z",
+      "sessionId": "sess_6d290f4c-a720-4cb3-a9f2-7a3dee0237ce",
+      "description": "Created Flex · SE on 2026-12-27 (evening)",
+      "newValue": {
+        "chapters": [],
+        "type": "flex",
+        "period": "evening",
+        "date": "2026-12-27"
+      },
+      "id": "act_8984f0c4-ffff-48da-a751-2ed9c3d05312",
+      "moduleId": "mod_se"
+    },
+    {
+      "moduleId": null,
+      "description": "Timer started (focus)",
+      "newValue": null,
+      "sessionId": null,
+      "id": "act_8edce3e9-fd4a-4f36-bdf4-cad6b4f809ff",
+      "action": "timer_started",
+      "timestamp": "2026-12-25T03:19:47.080Z",
+      "oldValue": null
+    },
+    {
+      "sessionId": null,
+      "oldValue": null,
+      "id": "act_a0596a9b-8f36-473b-9815-4d39e6da827c",
+      "action": "backup_created",
+      "timestamp": "2026-12-25T04:40:35.635Z",
+      "description": "Manual local backup created (6 sessions, 0 exams)",
+      "newValue": null,
+      "moduleId": null
+    },
+    {
+      "description": "Imported StudyFlow backup (6 sessions, 0 exams)",
+      "action": "data_imported",
+      "oldValue": null,
+      "timestamp": "2026-12-25T04:40:17.425Z",
+      "newValue": null,
+      "sessionId": null,
+      "id": "act_a2c0ea62-bb3a-4748-87bf-a9b8ee7ab88e",
+      "moduleId": null
+    },
+    {
+      "sessionId": "sess_445070ce-7cec-48c0-9488-636dc6ca8dc0",
+      "newValue": {
+        "type": "chapter",
+        "chapters": [
+          2
+        ],
+        "date": "2026-12-26",
+        "period": "morning"
+      },
+      "moduleId": "mod_se",
+      "action": "session_created",
+      "description": "Created SE · Ch. 2 on 2026-12-26 (morning)",
+      "timestamp": "2026-12-25T04:24:32.996Z",
+      "oldValue": null,
+      "id": "act_a6f58458-ada6-41aa-bd59-d2ce4665941a"
+    },
+    {
+      "description": "Created SE · Ch. 4 on 2026-12-27 (morning)",
+      "oldValue": null,
+      "timestamp": "2026-12-25T04:26:31.727Z",
+      "id": "act_c7766fc7-d24f-4283-b122-36ac6afc60ce",
+      "moduleId": "mod_se",
+      "action": "session_created",
+      "newValue": {
+        "date": "2026-12-27",
+        "chapters": [
+          4
+        ],
+        "period": "morning",
+        "type": "chapter"
+      },
+      "sessionId": "sess_b74c02b4-1799-42e8-9fb7-27cbe0e50067"
+    },
+    {
+      "description": "Created SE · Ch. 1 on 2026-12-25 (evening)",
+      "sessionId": "sess_a25aed58-1ed6-4681-97a7-c60dc9b7a96a",
+      "action": "session_created",
+      "timestamp": "2026-12-25T04:24:05.331Z",
+      "newValue": {
+        "period": "evening",
+        "date": "2026-12-25",
+        "chapters": [
+          1
+        ],
+        "type": "chapter"
+      },
+      "moduleId": "mod_se",
+      "id": "act_f1d50d84-09ca-4cdc-acb9-0a71efb0d4a6",
+      "oldValue": null
+    }
+  ],
+  "achievements": [],
+  "settings": {
+    "id": "default",
+    "language": "ar",
+    "theme": "dark",
+    "scheduleMode": "automatic",
+    "autoAdvanceEnabled": true,
+    "smartAlertsEnabled": true,
+    "weeklyGoalHours": 20,
+    "defaultSessionMinutes": 120,
+    "pomodoroEnabled": true,
+    "pomodoroFocusMinutes": 50,
+    "pomodoroShortBreakMinutes": 10,
+    "pomodoroLongBreakMinutes": 20,
+    "backupFrequency": "daily",
+    "maxAutoBackups": 10,
+    "lastAutoBackupAt": "2026-12-25T03:19:16.067Z",
+    "lastBackupError": null,
+    "updatedAt": "2026-12-25T04:40:17.421Z"
+  }
+}

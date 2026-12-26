@@ -199,6 +199,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const syncInFlightRef = useRef(false);
   const hydratingFromFileRef = useRef(false);
   const cloudSignaturesRef = useRef<SnapshotSignatureMap | null>(null);
+  const cloudModuleMetaRef = useRef<Map<string, { code: AcademicModule['code']; createdAt: string }>>(new Map());
   const cloudSyncTimerRef = useRef<number | null>(null);
   const cloudSyncInFlightRef = useRef(false);
   const cloudReadyRef = useRef(false);
@@ -252,6 +253,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCloudSync((prev) => ({ ...prev, syncing: true, error: null }));
     try {
       const snap = await buildBackupSnapshot();
+      // Always preserve immutable cloud module code & createdAt timestamps
+      if (cloudModuleMetaRef.current.size > 0) {
+        snap.modules = snap.modules.map((m) => {
+          const meta = cloudModuleMetaRef.current.get(m.id);
+          return meta ? { ...m, code: meta.code, createdAt: meta.createdAt } : m;
+        });
+      }
       const nextSigs = await syncSnapshotDiffToFirestore(
         uid,
         snap,
@@ -261,6 +269,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       );
       cloudSignaturesRef.current = nextSigs;
+      for (const m of snap.modules) {
+        if (!cloudModuleMetaRef.current.has(m.id)) {
+          cloudModuleMetaRef.current.set(m.id, { code: m.code, createdAt: m.createdAt });
+        }
+      }
       setCloudSync({
         connected: true,
         syncing: false,
@@ -484,6 +497,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         await ensureUserWorkspaceDocs(user);
         const cloud = await loadUserCloudSnapshot(uid);
+        const modMeta = new Map<string, { code: AcademicModule['code']; createdAt: string }>();
+        for (const m of cloud.snapshot.modules) {
+          modMeta.set(m.id, { code: m.code, createdAt: m.createdAt });
+        }
+        cloudModuleMetaRef.current = modMeta;
 
         const cloudSigs = buildSignatureMap(cloud.snapshot);
         if (!cloud.hasSettingsDoc) {

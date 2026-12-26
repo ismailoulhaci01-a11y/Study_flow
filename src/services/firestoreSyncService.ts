@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -593,8 +594,37 @@ export async function syncSnapshotDiffToFirestore(
       }
       onProgress?.(cloneSignatureMap(committedSignatures));
     } catch (error) {
-      const summary = chunk.map((c) => `${c.kind}:${c.path}`).join(', ');
-      handleFirestoreError(error, OperationType.WRITE, summary || `users/${uid}`);
+      if (chunk.length === 1) {
+        const only = chunk[0];
+        handleFirestoreError(error, OperationType.WRITE, `${only.kind}:${only.path}`);
+      }
+      // Isolate the exact failing document in this chunk while committing valid siblings
+      const failedOps: string[] = [];
+      let firstError: unknown = error;
+      for (const op of chunk) {
+        const ref = doc(dbFirestore, op.path);
+        try {
+          if (op.kind === 'set' && op.data) {
+            await setDoc(ref, op.data);
+          } else if (op.kind === 'delete') {
+            await deleteDoc(ref);
+          }
+          if (op.col === 'settings') {
+            committedSignatures.settings = op.sig ?? nextSignatures.settings;
+          } else if (op.kind === 'set' && op.sig !== undefined) {
+            committedSignatures[op.col].set(op.id, op.sig);
+          } else if (op.kind === 'delete') {
+            committedSignatures[op.col].delete(op.id);
+          }
+          onProgress?.(cloneSignatureMap(committedSignatures));
+        } catch (singleErr) {
+          if (failedOps.length === 0) firstError = singleErr;
+          failedOps.push(`${op.kind}:${op.path}`);
+        }
+      }
+      if (failedOps.length > 0) {
+        handleFirestoreError(firstError, OperationType.WRITE, failedOps.join(', '));
+      }
     }
   }
 
